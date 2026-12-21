@@ -215,7 +215,17 @@ function changerStatut_(p) {
 
 function initCatalogue_(items) {
   if (lireTable_('Catalogue').length || !items.length) return;
-  items.forEach(i => enregistrerCatalogue_(i));
+  // Une seule écriture pour tout le catalogue : ligne par ligne, le premier démarrage était trop lent.
+  const entetes = entetes_('Catalogue');
+  const lignes = items.filter(i => TYPES.indexOf(i.type) >= 0).map(i => {
+    const o = {
+      id: String(i.id || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40), type: i.type, cat: texteCourt_(i.cat, 30),
+      emoji: texteCourt_(i.emoji, 16), image: imageValide_(i.image), fr: texteCourt_(i.fr, 80), en: texteCourt_(i.en, 80),
+      urgent: !!i.urgent, actif: i.actif !== false,
+    };
+    return entetes.map(c => (o[c] === undefined ? '' : o[c]));
+  }).filter(l => l[entetes.indexOf('id')]);
+  feuille_('Catalogue').getRange(2, 1, lignes.length, entetes.length).setValues(lignes);
 }
 
 function enregistrerCatalogue_(i) {
