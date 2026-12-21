@@ -1,6 +1,8 @@
 // Catalogue de départ. Il est envoyé une seule fois au serveur (onglet « Catalogue » du Google Sheet),
 // ensuite c'est le Sheet qui fait foi : on ajoute / retire / renomme les images directement là-bas.
-// type : "maintenant" = besoin immédiat (notification), "courses" = liste de courses, "envie" = pour plus tard.
+// type : "maintenant" = besoin immédiat (notification), "courses" = liste de courses, "envie" = pour plus tard,
+// "message" = message de la famille vers lui (affiché en grand sur son écran).
+// image : vide = l'emoji ; sinon une photo prise dans l'appli (p_…) ou un pictogramme ARASAAC (https://…).
 const CATEGORIES = {
   besoins:  { fr: 'Besoins',            en: 'Needs' },
   boire:    { fr: 'Boire',              en: 'Drinks' },
@@ -11,6 +13,7 @@ const CATEGORIES = {
   plaisirs: { fr: 'Plaisirs',           en: 'Treats' },
   maison:   { fr: 'Maison & toilette',  en: 'Home & bathroom' },
   envies:   { fr: 'Pour plus tard',     en: 'For later' },
+  messages: { fr: 'Messages',           en: 'Messages' },
 };
 
 const CATALOGUE_DEFAUT = [
@@ -29,6 +32,7 @@ const CATALOGUE_DEFAUT = [
   { id: 'mal',       type: 'maintenant', cat: 'besoins', emoji: '🤕', fr: 'J\'ai mal',            en: 'I am in pain', urgent: true },
 
   // Courses
+  { id: 'bonbonne-achat', type: 'courses', cat: 'boire', emoji: '🚰', fr: 'Bonbonne d\'eau', en: 'Big water bottle' },
   { id: 'eau',       type: 'courses', cat: 'boire',    emoji: '💧', fr: 'Eau',               en: 'Water' },
   { id: 'jus',       type: 'courses', cat: 'boire',    emoji: '🧃', fr: 'Jus de fruits',     en: 'Fruit juice' },
   { id: 'soda',      type: 'courses', cat: 'boire',    emoji: '🥤', fr: 'Soda',              en: 'Fizzy drink' },
@@ -73,4 +77,15 @@ const CATALOGUE_DEFAUT = [
   { id: 'sortir',    type: 'envie', cat: 'envies', emoji: '🌳', fr: 'Sortir se promener',    en: 'Go out for a walk' },
   { id: 'appeler',   type: 'envie', cat: 'envies', emoji: '📞', fr: 'Appeler quelqu\'un',     en: 'Call someone' },
   { id: 'medecin',   type: 'envie', cat: 'envies', emoji: '🩺', fr: 'Voir le médecin',       en: 'See the doctor' },
+
+  // Messages de la famille vers lui
+  { id: 'm-arrive',  type: 'message', cat: 'messages', emoji: '🏃', fr: 'J\'arrive',                en: 'I\'m coming' },
+  { id: 'm-10min',   type: 'message', cat: 'messages', emoji: '⏱️', fr: 'J\'arrive dans 10 minutes', en: 'Coming in 10 minutes' },
+  { id: 'm-magasin', type: 'message', cat: 'messages', emoji: '🛒', fr: 'Je suis au magasin',      en: 'I\'m at the shop' },
+  { id: 'm-travail', type: 'message', cat: 'messages', emoji: '💼', fr: 'Je suis au travail',      en: 'I\'m at work' },
+  { id: 'm-rentre',  type: 'message', cat: 'messages', emoji: '🏠', fr: 'Je rentre bientôt',       en: 'Home soon' },
+  { id: 'm-soir',    type: 'message', cat: 'messages', emoji: '🌙', fr: 'Je rentre ce soir',       en: 'Home this evening' },
+  { id: 'm-repas',   type: 'message', cat: 'messages', emoji: '🍲', fr: 'Le repas est prêt',       en: 'Dinner is ready' },
+  { id: 'm-pense',   type: 'message', cat: 'messages', emoji: '❤️', fr: 'Je pense à toi',          en: 'Thinking of you' },
+  { id: 'm-nuit',    type: 'message', cat: 'messages', emoji: '😴', fr: 'Bonne nuit',              en: 'Good night' },
 ];

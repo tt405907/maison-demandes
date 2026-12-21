@@ -4,9 +4,18 @@ Une appli toute simple pour qu'une personne qui a du mal à parler ou à écrire
 elle touche une image (un thé, plus d'eau, viens me voir…), et tous les iPhones de la famille reçoivent une notification.
 Elle peut aussi remplir la liste de courses et une liste « pour plus tard », en images.
 
-- **Son écran** : `index.html`, en anglais par défaut, avec de grosses images et une voix qui lit ce qu'il touche.
-- **L'écran famille** : `famille.html`, en français par défaut. On y voit les demandes et on répond « J'arrive », « Acheté »…
+- **Son écran** (`index.html`), en anglais par défaut :
+  - de grosses images et une voix qui lit ce qu'il touche ;
+  - il voit qui est à la maison ;
+  - les messages de la famille et les rappels (médicaments…) s'affichent en grand ;
+  - il peut prendre une photo de ce qu'il veut.
+- **L'écran famille** (`famille.html`), en français par défaut, en 4 onglets :
+  - 🔔 **Demandes** : répondre « J'arrive » ou « Fait », et dire où l'on est ;
+  - 🛒 **Courses** : liste, ajouts et réserve de bonbonnes ;
+  - 💬 **Messages** : lui envoyer « J'arrive dans 10 min »…, et voir quand il les a lus ;
+  - ⚙️ **Plus** : modifier les images (photo, pictogramme, nom), gérer les rappels, et les liens.
 - Chaque appareil choisit sa langue (🇬🇧 / 🇫🇷) avec un bouton en haut.
+- Captures d'écran dans le dossier `captures/`.
 - Il n'y a **aucun compte à créer** et **aucun lien avec Claude** : on ouvre juste un lien.
 
 Comment ça marche :
@@ -75,16 +84,24 @@ Tout est gratuit : GitHub Pages héberge les pages, Google Apps Script sert de s
 
 ---
 
-## Modifier les images et les produits
+## Modifier les images, les produits, les messages et les rappels
 
-Tout se fait dans le **Google Sheet**, onglet **Catalogue**, et l'appli de Google Sheets sur iPhone suffit :
+Le plus simple est de passer par **l'écran famille → ⚙️ Plus**. Touche une image pour :
+- la renommer en français et en anglais ;
+- la cacher, ou la rendre urgente ;
+- lui donner une **photo**, prise avec l'iPhone, ou un **pictogramme ARASAAC**, une banque d'images faites pour les personnes qui ont du mal à parler.
+
+Les photos sont réduites et rangées dans l'onglet `Photos` du Sheet. Le même écran permet aussi de créer les **rappels** : heure, jours, image.
+
+Tout est aussi modifiable directement dans le **Google Sheet**, onglet **Catalogue** :
 
 | colonne | rôle |
 |---|---|
 | `id` | un mot unique sans espace (ex. `yaourt`) |
-| `type` | `maintenant` (notification tout de suite), `courses` ou `envie` (pour plus tard) |
-| `cat` | rubrique : `besoins`, `boire`, `viande`, `frais`, `fruits`, `epicerie`, `plaisirs`, `maison`, `envies` |
-| `emoji` | l'image (ex. 🥣) |
+| `type` | `maintenant` (notification tout de suite), `courses`, `envie` (pour plus tard) ou `message` (message de la famille vers lui) |
+| `cat` | rubrique : `besoins`, `boire`, `viande`, `frais`, `fruits`, `epicerie`, `plaisirs`, `maison`, `envies`, `messages` |
+| `emoji` | l'image par défaut (ex. 🥣) |
+| `image` | vide, une photo (`p_…`) ou l'adresse d'un pictogramme (`https://…`) |
 | `fr` / `en` | le nom en français / en anglais |
 | `urgent` | `TRUE` = tuile rouge + notification prioritaire |
 | `actif` | `FALSE` pour cacher une tuile sans la supprimer |
@@ -97,6 +114,19 @@ Les iPad et les iPhones prennent les changements en compte en 10 à 20 secondes.
 - `LANGUE_NOTIFICATIONS` : `fr` ou `en`.
 - `RELANCE_MINUTES` et `RELANCES_MAX` : une demande sans réponse est renvoyée toutes les 10 minutes, 3 fois au maximum.
 - `HEURE_RESUME` : chaque soir à cette heure, la liste des courses en attente est envoyée. Après un changement, relance `installer`.
+- `RAPPEL_ALERTE_MINUTES` : un rappel non validé par lui au bout de 20 minutes prévient la famille.
+- `STOCK_BONBONNES` et `SEUIL_BONBONNES` gèrent la réserve de bonbonnes :
+  - « Bonbonne vide » enlève une bonbonne de la réserve ;
+  - quand il en reste 1 ou moins, la « Bonbonne d'eau » s'ajoute toute seule aux courses ;
+  - on corrige la réserve avec − / + dans l'onglet Courses.
+
+## Mettre à jour plus tard
+
+- **Pages** (`*.html`, `*.js`, `style.css`) : commit et push dans GitHub Desktop. Les iPad et iPhones prennent la nouvelle version à la prochaine ouverture.
+- **Serveur** (`serveur/Code.gs`) :
+  1. recolle le fichier dans Apps Script ;
+  2. lance **`installer`** : il ajoute les onglets et réglages manquants, sans rien effacer ;
+  3. **Déployer → Gérer les déploiements → ✏️ → Nouvelle version**.
 
 ## Sécurité
 
@@ -106,4 +136,12 @@ Les iPad et les iPhones prennent les changements en compte en 10 à 20 secondes.
 
 ## Tester sans rien installer
 
-Ouvre `index.html` ou `famille.html` et touche **Essayer sans serveur (mode essai)**. Tout reste dans l'appareil, et rien n'est envoyé.
+Une fois les pages en ligne (étape 2), ouvre `…/famille.html?s=demo` ou `…/index.html?s=demo`. Tu peux aussi toucher **Essayer sans serveur** sur l'écran d'installation.
+- Le vrai code du serveur tourne alors dans le navigateur, avec un faux Google Sheet.
+- Les notifications ne partent pas : elles s'affichent en bas de l'écran.
+- Ouvre les deux pages sur le même appareil pour jouer les deux rôles.
+
+## Tests (pour le développement)
+
+- `node tests/serveur.test.js` : teste `serveur/Code.gs` avec une imitation des services Google (`serveur/gas-mock.js`).
+- `node tests/navigateur.test.js` : parcours complet dans Microsoft Edge. Il demande `playwright-core`, via `npm i playwright-core`.

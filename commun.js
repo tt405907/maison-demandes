@@ -20,23 +20,69 @@ const TEXTES = {
     ajouteCourses: 'Ajouté aux courses',
     retireCourses: 'Retiré de la liste',
     ajoutePlusTard: 'Gardé pour plus tard',
-    dansLaListe: 'Dans la liste',
     listeVide: 'La liste est vide',
     pasDeReseau: 'Pas de réseau : ce sera envoyé dès que possible.',
-    modeEssai: 'Mode essai : rien n\'est envoyé à la famille.',
+    modeEssai: 'Mode essai : rien n\'est envoyé aux téléphones.',
     voix: 'Voix',
-    langue: 'Langue',
+    taille: 'Taille',
+    prendrePhoto: 'Prendre une photo',
+    photoEnvoyee: 'Photo envoyée',
+    messageDe: 'Message de {de}',
+    rappel: 'Rappel',
+    cEstFait: 'C\'est fait',
+    quiEstLa: 'Qui est là ?',
+    presences: { maison: 'À la maison', travail: 'Au travail', courses: 'En courses', route: 'Sur la route', dort: 'Dort', absent: 'Absent' },
     // Famille
     titreFamille: 'Famille',
+    onglets: { demandes: 'Demandes', courses: 'Courses', messages: 'Messages', plus: 'Plus' },
     maintenant: 'À faire maintenant',
     rienMaintenant: 'Aucune demande en cours 👍',
+    rappelsDuJour: 'Rappels du jour',
     jArrive: 'J\'arrive',
     cestNote: 'C\'est noté',
     achete: 'Acheté',
+    ajouter: 'Ajouter',
+    ajouterCourses: 'Ajouter aux courses',
     historique: 'Historique',
     jeSuis: 'Je suis :',
     tonPrenom: 'Ton prénom',
     enregistrer: 'Enregistrer',
+    supprimer: 'Supprimer',
+    fermer: 'Fermer',
+    reserve: 'Bonbonnes pleines en réserve',
+    envoyerMessage: 'Lui envoyer un message',
+    messagesEnvoyes: 'Messages envoyés',
+    vuParLui: 'Vu ✅',
+    pasEncoreVu: 'Pas encore vu',
+    messageEnvoye: 'Message envoyé',
+    catalogueTitre: 'Images et produits',
+    catalogueAide: 'Touche une image pour la modifier : nom, photo, pictogramme, cacher…',
+    nouvelleImage: 'Nouvelle image',
+    rappelsTitre: 'Rappels (médicaments, rendez-vous…)',
+    rappelsAide: 'À l\'heure prévue, le rappel s\'affiche en grand sur son écran. Sans réponse, la famille est prévenue.',
+    nouveauRappel: 'Nouveau rappel',
+    type: 'Type',
+    types: { maintenant: 'Besoin immédiat', courses: 'Courses', envie: 'Pour plus tard', message: 'Message pour lui' },
+    rubrique: 'Rubrique',
+    emoji: 'Emoji',
+    image: 'Image',
+    photo: 'Photo',
+    pictogramme: 'Pictogramme',
+    sansImage: 'Emoji seul',
+    nomFr: 'Nom en français',
+    nomEn: 'Nom en anglais',
+    urgent: 'Urgent (notification prioritaire)',
+    visible: 'Visible',
+    masque: 'masqué',
+    heure: 'Heure',
+    jours: 'Jours',
+    tousLesJours: 'tous les jours',
+    nomsJours: { lun: 'L', mar: 'M', mer: 'M', jeu: 'J', ven: 'V', sam: 'S', dim: 'D' },
+    rechercher: 'Chercher',
+    rechercheArasaac: 'Mot à chercher (ex. : yaourt)',
+    creditArasaac: 'Pictogrammes : Sergio Palao, ARASAAC (CC BY-NC-SA), gouvernement d\'Aragon.',
+    aucunResultat: 'Aucun résultat',
+    photoTropLourde: 'Photo impossible à préparer',
     alertes: 'Recevoir les alertes sur l\'iPhone',
     alertesAide: 'Installe l\'appli gratuite « ntfy » (App Store), touche +, et abonne-toi à ce canal :',
     copier: 'Copier',
@@ -53,7 +99,6 @@ const TEXTES = {
     essayer: 'Essayer sans serveur (mode essai)',
     valider: 'Valider',
     erreurServeur: 'Le serveur ne répond pas.',
-    il: 'Il',
     statuts: { nouveau: 'En attente', vu: 'Pris en charge', fait: 'Fait', annule: 'Annulé' },
     depuis: 'il y a {n} min',
     depuisH: 'il y a {n} h',
@@ -77,22 +122,68 @@ const TEXTES = {
     ajouteCourses: 'Added to shopping',
     retireCourses: 'Removed from the list',
     ajoutePlusTard: 'Saved for later',
-    dansLaListe: 'On the list',
     listeVide: 'The list is empty',
     pasDeReseau: 'No connection: it will be sent as soon as possible.',
-    modeEssai: 'Trial mode: nothing is sent to the family.',
+    modeEssai: 'Trial mode: nothing is sent to the phones.',
     voix: 'Voice',
-    langue: 'Language',
+    taille: 'Size',
+    prendrePhoto: 'Take a photo',
+    photoEnvoyee: 'Photo sent',
+    messageDe: 'Message from {de}',
+    rappel: 'Reminder',
+    cEstFait: 'Done',
+    quiEstLa: 'Who is where?',
+    presences: { maison: 'At home', travail: 'At work', courses: 'Shopping', route: 'On the road', dort: 'Asleep', absent: 'Away' },
     titreFamille: 'Family',
+    onglets: { demandes: 'Requests', courses: 'Shopping', messages: 'Messages', plus: 'More' },
     maintenant: 'To do now',
     rienMaintenant: 'Nothing waiting 👍',
+    rappelsDuJour: 'Today\'s reminders',
     jArrive: 'I\'m coming',
     cestNote: 'Got it',
     achete: 'Bought',
+    ajouter: 'Add',
+    ajouterCourses: 'Add to shopping',
     historique: 'History',
     jeSuis: 'I am:',
     tonPrenom: 'Your first name',
     enregistrer: 'Save',
+    supprimer: 'Delete',
+    fermer: 'Close',
+    reserve: 'Full water bottles in reserve',
+    envoyerMessage: 'Send him a message',
+    messagesEnvoyes: 'Messages sent',
+    vuParLui: 'Seen ✅',
+    pasEncoreVu: 'Not seen yet',
+    messageEnvoye: 'Message sent',
+    catalogueTitre: 'Pictures and products',
+    catalogueAide: 'Tap a picture to change it: name, photo, pictogram, hide…',
+    nouvelleImage: 'New picture',
+    rappelsTitre: 'Reminders (medicine, appointments…)',
+    rappelsAide: 'At the set time, the reminder shows in big on his screen. If nobody answers, the family is told.',
+    nouveauRappel: 'New reminder',
+    type: 'Type',
+    types: { maintenant: 'Need now', courses: 'Shopping', envie: 'For later', message: 'Message for him' },
+    rubrique: 'Section',
+    emoji: 'Emoji',
+    image: 'Picture',
+    photo: 'Photo',
+    pictogramme: 'Pictogram',
+    sansImage: 'Emoji only',
+    nomFr: 'Name in French',
+    nomEn: 'Name in English',
+    urgent: 'Urgent (priority notification)',
+    visible: 'Visible',
+    masque: 'hidden',
+    heure: 'Time',
+    jours: 'Days',
+    tousLesJours: 'every day',
+    nomsJours: { lun: 'M', mar: 'T', mer: 'W', jeu: 'T', ven: 'F', sam: 'S', dim: 'S' },
+    rechercher: 'Search',
+    rechercheArasaac: 'Word to search (e.g. yoghurt)',
+    creditArasaac: 'Pictograms: Sergio Palao, ARASAAC (CC BY-NC-SA), Government of Aragon.',
+    aucunResultat: 'No results',
+    photoTropLourde: 'Could not prepare the photo',
     alertes: 'Get alerts on your iPhone',
     alertesAide: 'Install the free "ntfy" app (App Store), tap +, and subscribe to this topic:',
     copier: 'Copy',
@@ -109,7 +200,6 @@ const TEXTES = {
     essayer: 'Try without a server (trial mode)',
     valider: 'Confirm',
     erreurServeur: 'The server is not answering.',
-    il: 'He',
     statuts: { nouveau: 'Waiting', vu: 'Seen', fait: 'Done', annule: 'Cancelled' },
     depuis: '{n} min ago',
     depuisH: '{n} h ago',
@@ -117,22 +207,23 @@ const TEXTES = {
   },
 };
 
+const EMOJIS_PRESENCE = { maison: '🏠', travail: '💼', courses: '🛒', route: '🚗', dort: '😴', absent: '✈️' };
+
 const App = (() => {
   const CLE_CONFIG = 'maison.config';
   const CLE_FILE = 'maison.file';
-  const CLE_DEMO = 'maison.demo';
 
   function lireLocal(cle, defaut) {
     try { const v = localStorage.getItem(cle); return v == null ? defaut : JSON.parse(v); } catch (e) { return defaut; }
   }
   function ecrireLocal(cle, valeur) {
-    try { localStorage.setItem(cle, JSON.stringify(valeur)); } catch (e) { /* stockage indisponible */ }
+    try { localStorage.setItem(cle, JSON.stringify(valeur)); return true; } catch (e) { return false; }
   }
 
   // ---- Langue (choisie par appareil) ----
   let langue = 'fr';
-  function initLangue(defaut) { langue = lireLocal('maison.langue', defaut); }
-  function changerLangue(l) { langue = l; ecrireLocal('maison.langue', l); }
+  function initLangue(defaut) { langue = lireLocal('maison.langue', defaut); document.documentElement.lang = langue; }
+  function changerLangue(l) { langue = l; ecrireLocal('maison.langue', l); document.documentElement.lang = l; }
   function t(cle, vars) {
     let s = (TEXTES[langue] && TEXTES[langue][cle]) || TEXTES.fr[cle] || cle;
     if (vars && typeof s === 'string') for (const k in vars) s = s.replace('{' + k + '}', vars[k]);
@@ -151,7 +242,7 @@ const App = (() => {
     return lireLocal(CLE_CONFIG, null);
   }
   function enregistrerConfig(cfg) { ecrireLocal(CLE_CONFIG, cfg); }
-  const estDemo = (cfg) => cfg && cfg.s === 'demo';
+  const estDemo = (cfg) => !!cfg && cfg.s === 'demo';
 
   function lienPartage(page, cfg) {
     const base = location.href.replace(/[^/]*([?#].*)?$/, '');
@@ -160,8 +251,8 @@ const App = (() => {
 
   // ---- Échanges avec le serveur ----
   let config = null;
-  let etat = { nom: '', catalogue: [], demandes: [], topic: '' };
-  let ecouteurs = [];
+  let etat = { nom: '', catalogue: [], demandes: [], messages: [], rappels: [], famille: [], stock: 0, topic: '' };
+  const ecouteurs = [];
 
   async function appel(corps) {
     if (estDemo(config)) return Demo.traiter(corps);
@@ -174,59 +265,99 @@ const App = (() => {
 
   const nouvelId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const fileAttente = () => lireLocal(CLE_FILE, []);
+  const maintenantIso = () => new Date().toISOString();
 
   // Applique une action sur l'état local tout de suite (l'écran réagit sans attendre le réseau).
   function appliquerLocal(a) {
+    const base = { statut: 'nouveau', par: '', maj: a.date, date: a.date, de: a.de || '' };
     if (a.action === 'demande') {
+      const item = etat.catalogue.find(i => i.id === a.element);
+      if (!item || etat.demandes.some(d => d.id === a.id)) return;
+      if (item.type !== 'maintenant' && etat.demandes.some(d => d.element === item.id && (d.statut === 'nouveau' || d.statut === 'vu'))) return;
+      etat.demandes.unshift(Object.assign({}, base, { id: a.id, type: item.type, element: item.id, emoji: item.emoji, image: item.image, fr: item.fr, en: item.en, urgent: !!item.urgent }));
+    } else if (a.action === 'photoLibre') {
       if (etat.demandes.some(d => d.id === a.id)) return;
-      const item = etat.catalogue.find(i => i.id === a.element) || {};
-      etat.demandes.unshift({ id: a.id, date: a.date, type: item.type, element: a.element, emoji: item.emoji, fr: item.fr, en: item.en,
-        urgent: !!item.urgent, statut: 'nouveau', par: '', maj: a.date, enAttenteReseau: true });
+      etat.demandes.unshift(Object.assign({}, base, { id: a.id, type: 'envie', element: 'photo', emoji: '📷', image: a.data, fr: 'Photo', en: 'Photo' }));
     } else if (a.action === 'statut') {
       const d = etat.demandes.find(x => x.id === a.id);
       if (d) { d.statut = a.statut; d.par = a.par || d.par; d.maj = a.date; }
+    } else if (a.action === 'message') {
+      const item = etat.catalogue.find(i => i.id === a.element);
+      if (item && !etat.messages.some(m => m.id === a.id)) etat.messages.unshift({ id: a.id, date: a.date, de: a.de, emoji: item.emoji, image: item.image, fr: item.fr, en: item.en, lu: false });
+    } else if (a.action === 'lu') {
+      const m = etat.messages.find(x => x.id === a.id);
+      if (m) m.lu = true;
+    } else if (a.action === 'presence') {
+      const f = etat.famille.find(x => x.prenom.toLowerCase() === a.prenom.toLowerCase());
+      if (f) { f.statut = a.statut; f.maj = a.date; } else etat.famille.push({ prenom: a.prenom, statut: a.statut, maj: a.date });
+    } else if (a.action === 'stock') {
+      etat.stock = Math.max(0, a.valeur !== undefined ? a.valeur : etat.stock + (a.delta || 0));
+    } else if (a.action === 'catalogue') {
+      const i = etat.catalogue.findIndex(x => x.id === a.item.id);
+      if (i >= 0) etat.catalogue[i] = Object.assign({}, etat.catalogue[i], a.item); else if (a.item.id) etat.catalogue.push(a.item);
+    } else if (a.action === 'rappel') {
+      const i = etat.rappels.findIndex(x => x.id === a.item.id);
+      if (i >= 0) etat.rappels[i] = Object.assign({}, etat.rappels[i], a.item); else etat.rappels.push(a.item);
+    } else if (a.action === 'supprimerRappel') {
+      etat.rappels = etat.rappels.filter(r => r.id !== a.id);
     }
   }
 
-  async function agir(action) {
+  // Toute écriture passe par une file d'attente gardée dans l'appareil : rien ne se perd sans réseau.
+  function agir(action) {
     action.id = action.id || nouvelId();
-    action.date = new Date().toISOString();
+    action.date = maintenantIso();
     appliquerLocal(action);
     notifier();
     const file = fileAttente();
     file.push(action);
-    ecrireLocal(CLE_FILE, file);
-    return viderFile();
+    if (!ecrireLocal(CLE_FILE, file)) { file.pop(); ecrireLocal(CLE_FILE, file); }
+    viderFile();
+    return action.id;
   }
 
-  let envoiEnCours = false;
-  async function viderFile() {
-    if (envoiEnCours) return true;
-    envoiEnCours = true;
-    try {
+  let envoiEnCours = null;
+  let ecritures = 0; // sert à ignorer une lecture partie avant une écriture (elle serait déjà périmée)
+  function viderFile() {
+    if (!envoiEnCours) envoiEnCours = (async () => {
       let file = fileAttente();
       while (file.length) {
-        try { await appel(file[0]); }
-        catch (e) { notifier(t('pasDeReseau')); return false; }
+        let j;
+        try { j = await appel(file[0]); }
+        catch (e) {
+          if (/cle|action|type|heure|photo/.test(e.message)) { ecrireLocal(CLE_FILE, fileAttente().slice(1)); file = fileAttente(); continue; } // refusée : on l'oublie
+          notifier(t('pasDeReseau'));
+          return false;
+        }
         file = fileAttente().slice(1);
         ecrireLocal(CLE_FILE, file);
+        ecritures++;
+        if (!file.length) recevoir(j);
       }
       return true;
-    } finally { envoiEnCours = false; }
+    })().finally(() => { envoiEnCours = null; });
+    return envoiEnCours;
+  }
+
+  function recevoir(j) {
+    etat = {
+      nom: j.nom || '', topic: j.topic || '', stock: j.stock || 0,
+      catalogue: j.catalogue || [], demandes: j.demandes || [], messages: j.messages || [], rappels: j.rappels || [], famille: j.famille || [],
+    };
+    fileAttente().forEach(appliquerLocal);
+    notifier();
   }
 
   async function rafraichir() {
     await viderFile();
     try {
-      const j = await appel({ action: 'etat' });
-      etat = { nom: j.nom || '', catalogue: j.catalogue || [], demandes: j.demandes || [], topic: j.topic || '' };
-      if (!etat.catalogue.length) {
+      const avant = ecritures;
+      let j = await appel({ action: 'etat' });
+      if (!(j.catalogue || []).length) {
         // Premier démarrage : on remplit le catalogue du Google Sheet avec celui par défaut.
-        await appel({ action: 'initCatalogue', items: CATALOGUE_DEFAUT });
-        etat.catalogue = CATALOGUE_DEFAUT.slice();
+        j = await appel({ action: 'initCatalogue', items: CATALOGUE_DEFAUT });
       }
-      fileAttente().forEach(appliquerLocal);
-      notifier();
+      if (avant === ecritures) recevoir(j);
     } catch (e) {
       if (!etat.catalogue.length) etat.catalogue = CATALOGUE_DEFAUT.slice();
       notifier(t('erreurServeur'));
@@ -242,6 +373,63 @@ const App = (() => {
     setInterval(() => { if (!document.hidden) rafraichir(); }, intervalleSecondes * 1000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) rafraichir(); });
     window.addEventListener('online', rafraichir);
+  }
+
+  // ---- Images : emoji, pictogramme (adresse https) ou photo rangée dans le Sheet (p_…) ----
+  const photos = {};
+  const photosEnCours = new Set();
+  function srcImage(image) {
+    if (!image) return '';
+    if (/^(https:|data:image\/)/.test(image)) return image;
+    if (!/^p_[a-z0-9]+$/.test(image)) return '';
+    if (photos[image]) return photos[image];
+    const locale = lireLocal('maison.photo.' + image, null);
+    if (locale) { photos[image] = locale; return locale; }
+    if (config && !photosEnCours.has(image)) {
+      photosEnCours.add(image);
+      appel({ action: 'lirePhoto', id: image })
+        .then(j => { photos[image] = j.data; ecrireLocal('maison.photo.' + image, j.data); notifier(); })
+        .catch(() => {})
+        .finally(() => setTimeout(() => photosEnCours.delete(image), 60000));
+    }
+    return '';
+  }
+  function visuel(item) {
+    const src = srcImage(item && item.image);
+    const emoji = `<span class="emoji"${src ? ' hidden' : ''}>${echapper(item && item.emoji)}</span>`;
+    return src ? `<img class="visuel" src="${echapper(src)}" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false">${emoji}` : emoji;
+  }
+
+  // Réduit une photo (carré de 320 px, JPEG) pour qu'elle tienne dans une case du Google Sheet.
+  function preparerPhoto(fichier) {
+    return new Promise((ok, ko) => {
+      const img = new Image();
+      const url = URL.createObjectURL(fichier);
+      img.onload = () => {
+        const cote = Math.min(img.naturalWidth, img.naturalHeight);
+        const canvas = document.createElement('canvas');
+        let taille = 320, qualite = 0.8, data = '';
+        while (taille >= 160) {
+          canvas.width = canvas.height = taille;
+          canvas.getContext('2d').drawImage(img, (img.naturalWidth - cote) / 2, (img.naturalHeight - cote) / 2, cote, cote, 0, 0, taille, taille);
+          data = canvas.toDataURL('image/jpeg', qualite);
+          if (data.length < 45000) break;
+          if (qualite > 0.5) qualite -= 0.15; else taille -= 60;
+        }
+        URL.revokeObjectURL(url);
+        data.length < 45000 ? ok(data) : ko(new Error('trop lourde'));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); ko(new Error('image')); };
+      img.src = url;
+    });
+  }
+  async function envoyerPhoto(fichier) {
+    const data = await preparerPhoto(fichier);
+    const j = await appel({ action: 'photo', data });
+    photos[j.photoId] = data;
+    ecrireLocal('maison.photo.' + j.photoId, data);
+    recevoir(j);
+    return j.photoId;
   }
 
   // ---- Voix (l'appli parle, lui n'a pas besoin de parler) ----
@@ -260,6 +448,17 @@ const App = (() => {
   const voixActive = () => lireLocal('maison.voix', true);
   const basculerVoix = () => ecrireLocal('maison.voix', !voixActive());
 
+  // ---- Petit message en bas de l'écran ----
+  let minuterieToast = null;
+  function toast(texte) {
+    let el = document.getElementById('toast');
+    if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; document.body.appendChild(el); }
+    el.textContent = texte;
+    el.hidden = false;
+    clearTimeout(minuterieToast);
+    minuterieToast = setTimeout(() => { el.hidden = true; }, 4000);
+  }
+
   function depuis(iso) {
     const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
     if (min < 1) return t('aLinstant');
@@ -277,32 +476,37 @@ const App = (() => {
 
   return {
     initLangue, changerLangue, langue: () => langue, t, libelle, nomCategorie,
-    lireConfig, enregistrerConfig, estDemo, lienPartage,
-    demarrer, rafraichir, agir, surChangement, etat: () => etat,
-    parler, voixActive, basculerVoix, depuis, echapper, lireLocal, ecrireLocal, enregistrerServiceWorker,
+    lireConfig, enregistrerConfig, estDemo, lienPartage, config: () => config,
+    demarrer, rafraichir, agir, surChangement, etat: () => etat, nouvelId,
+    srcImage, visuel, preparerPhoto, envoyerPhoto,
+    parler, voixActive, basculerVoix, toast, depuis, echapper, lireLocal, ecrireLocal, enregistrerServiceWorker,
   };
 })();
 
-// Faux serveur pour le mode essai : tout reste dans l'appareil (les deux écrans ouverts sur le même
-// appareil se voient quand même, pratique pour tester).
+// Mode essai : le vrai code du serveur (serveur/Code.gs) tourne dans l'appareil, avec un faux Google Sheet
+// gardé dans le navigateur. Les deux écrans ouverts sur le même appareil se voient, pratique pour tester.
 const Demo = (() => {
-  const lire = () => App.lireLocal('maison.demo', { catalogue: [], demandes: [] });
-  const ecrire = (b) => App.ecrireLocal('maison.demo', b);
-  function traiter(p) {
-    const b = lire();
-    if (p.action === 'initCatalogue') { if (!b.catalogue.length) b.catalogue = p.items; }
-    if (p.action === 'demande' && !b.demandes.some(d => d.id === p.id)) {
-      const item = b.catalogue.find(i => i.id === p.element) || {};
-      b.demandes.unshift({ id: p.id, date: p.date, type: item.type, element: p.element, emoji: item.emoji, fr: item.fr, en: item.en,
-        urgent: !!item.urgent, statut: 'nouveau', par: '', maj: p.date });
-    }
-    if (p.action === 'statut') {
-      const d = b.demandes.find(x => x.id === p.id);
-      if (d) { d.statut = p.statut; d.par = p.par || d.par; d.maj = p.date; }
-    }
-    b.demandes = b.demandes.slice(0, 200);
-    ecrire(b);
-    return { ok: true, nom: '', catalogue: b.catalogue, demandes: b.demandes, topic: 'mode-essai' };
+  let code = null;
+  let chaine = Promise.resolve();
+  // Un appel à la fois, comme le verrou du vrai serveur.
+  function traiter(corps) {
+    const resultat = chaine.then(() => traiterUn(corps));
+    chaine = resultat.catch(() => {});
+    return resultat;
+  }
+  async function traiterUn(corps) {
+    if (!code) code = await (await fetch('serveur/Code.gs')).text();
+    let memoire = App.lireLocal('maison.demo', null);
+    const gas = creerGAS({ charger: () => memoire, sauver: () => {} });
+    memoire = gas.etat;
+    if (!memoire.props.CLE) gas.executer(code).installer();
+    if (corps.action === 'etat') gas.executer(code).tacheReguliere();
+    const sortie = gas.executer(code).doPost({ postData: { contents: JSON.stringify(Object.assign({}, corps, { k: memoire.props.CLE })) } });
+    App.ecrireLocal('maison.demo', memoire);
+    gas.notifications.forEach(n => App.toast('📲 ' + n.title + ' — ' + n.message));
+    const j = JSON.parse(sortie.getContent());
+    if (!j.ok) throw new Error(j.erreur || 'erreur');
+    return j;
   }
   return { traiter };
 })();

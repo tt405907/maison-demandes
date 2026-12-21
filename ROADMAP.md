@@ -38,29 +38,41 @@ Claude ne peut intervenir que côté serveur, et seulement si on le veut (phase 
 
 ## Phase 3 : essai avec lui (1 à 2 semaines)
 
-Observer sans corriger tout de suite, puis ajuster dans le Sheet, sans toucher au code :
-- [ ] Quelles tuiles utilise-t-il vraiment ? On enlève celles qui ne servent pas (`actif` = FALSE), car moins de choix, c'est plus facile.
+Observer sans corriger tout de suite, puis ajuster depuis l'écran famille (⚙️ Plus), sans toucher au code :
+- [ ] Quelles tuiles utilise-t-il vraiment ? On cache celles qui ne servent pas (case « Visible »), car moins de choix, c'est plus facile.
+- [ ] Remplacer les emojis par des photos de vos vrais produits, ou par des pictogrammes, s'il les reconnaît mieux.
+- [ ] Créer ses rappels (médicaments) et vérifier la réserve de bonbonnes.
 - [ ] Les mots anglais sont-ils les bons pour lui ? Par exemple « Crisps » ou « Chips », « Sweets » ou « Candy ».
 - [ ] Les images sont-elles assez grandes ? Assez nombreuses par écran ?
 - [ ] Les relances toutes les 10 minutes : trop, ou pas assez ?
 - [ ] Les notifications arrivent-elles bien chez tout le monde, y compris en mode Concentration ?
 
-## Phase 4 : améliorations prévues
+## Phase 4 : améliorations ✅ (faites le 21/12/2026, testées en mode essai)
 
-Par ordre d'intérêt pour lui :
+- [x] **Vraies photos à la place des emojis** : la photo de *votre* bonbonne, de *son* thé, de *ses* chips préférées.
+  C'est beaucoup plus facile à reconnaître après un AVC. On la prend depuis l'écran famille (⚙️ Plus → toucher l'image → 📷).
+  Elle est réduite et rangée dans le Sheet : pas besoin de Google Drive.
+- [x] **Pictogrammes ARASAAC** : une banque gratuite d'images pour l'aphasie, utilisée par les orthophonistes. On cherche un mot (« thé ») et on choisit.
+- [x] **Messages de la famille vers lui** : « J'arrive dans 10 min », « Je suis au magasin », « Bonne nuit »…
+  - Ils s'affichent en grand et sont lus à voix haute.
+  - L'expéditeur reçoit « 👍 Il a vu ton message ».
+  - Les modèles de messages sont modifiables comme les autres images.
+- [x] **Une envie avec l'appareil photo de l'iPad** : la tuile 📷 dans « For later ». La photo arrive chez la famille.
+- [x] **Rappels à heure fixe** : médicaments, rendez-vous…
+  - Une grosse image et la voix, avec un bouton « Done ».
+  - Sans réponse au bout de 20 min, la famille est prévenue.
+- [x] **« Qui est où ? »** : chacun indique « À la maison », « Au travail »… Son écran montre les prénoms.
+- [x] **Réserve de bonbonnes** : « bonbonne vide » enlève une bonbonne de la réserve. Quand la réserve est basse, la bonbonne s'ajoute seule aux courses.
+- [x] **Ajouter aux courses depuis l'écran famille**, avec le catalogue en images.
+- [x] **Taille des tuiles réglable** sur son écran (🔠), écran famille en onglets.
 
-1. **De vraies photos à la place des emojis** : la photo de *votre* bonbonne, de *son* thé, de *ses* chips préférées.
-   C'est beaucoup plus facile à reconnaître après un AVC. On prend la photo depuis l'écran famille, et elle est rangée dans Google Drive.
-2. **Messages de la famille vers lui**, en images avec la voix : « J'arrive dans 10 min », « Je rentre à 18 h », « Je suis au magasin ».
-   Ça le rassure quand personne ne répond tout de suite.
-3. **Pictogrammes ARASAAC** : une banque gratuite d'images faites pour les personnes qui ont du mal à parler (aphasie), utilisée par les orthophonistes.
-   À proposer en plus des emojis et des photos.
-4. **Ajouter une envie avec l'appareil photo de l'iPad** : il photographie l'objet (une paire de chaussons, un produit vu à la télé…), et la photo arrive dans « Pour plus tard ».
-5. **Rappels à heure fixe sur son écran** : médicaments, rendez-vous, kiné, avec une grosse image et la voix.
-6. **« Qui est à la maison ? »** : chacun indique s'il est là, au travail ou en courses. Son écran montre les visages des personnes présentes, et l'alerte peut viser d'abord celles qui sont à la maison.
-7. **Stock de bonbonnes** : on indique combien il en reste. Quand il signale la dernière vide, la bonbonne s'ajoute automatiquement aux courses.
-8. **Ajouter aux courses depuis l'écran famille**, avec le même catalogue en images.
-9. **Pages et thèmes** : plusieurs pages de besoins si le catalogue grandit, mode sombre le soir, tailles de tuiles réglables.
+## Phase 4 bis : idées pour la suite (selon l'essai)
+
+- [ ] **Visages de la famille** : une photo par personne, pour « qui est là » et pour les messages.
+- [ ] **Alerte ciblée** : prévenir d'abord ceux qui sont « À la maison ». Il faudrait un canal ntfy par personne.
+- [ ] **Plusieurs pages de besoins**, si le catalogue grandit.
+- [ ] **Mode nuit** : écran sombre le soir, et des notifications plus discrètes pour les besoins non urgents la nuit.
+- [ ] **Tableau de suivi** : à quelles heures il demande de l'aide, et ce qu'il demande le plus (utile pour le médecin ou l'orthophoniste).
 
 ## Phase 5 : optionnelle, Claude côté serveur uniquement
 

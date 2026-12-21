@@ -1,0 +1,146 @@
+// Parcours complet dans un vrai navigateur, en mode essai (le vrai Code.gs tourne dans la page).
+// Lancer : node tests/navigateur.test.js <dossier-captures>   (nécessite playwright-core et Microsoft Edge)
+const http = require('http'), fs = require('fs'), path = require('path');
+const { chromium } = require(process.env.PLAYWRIGHT || 'playwright-core');
+const racine = path.join(__dirname, '..');
+const sortie = process.argv[2] || path.join(__dirname, 'captures');
+fs.mkdirSync(sortie, { recursive: true });
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.gs': 'text/plain' };
+const serveur = http.createServer((req, res) => {
+  const f = path.join(racine, decodeURIComponent(req.url.split('?')[0]).replace(/^\/$/, '/index.html'));
+  fs.readFile(f, (err, d) => { if (err) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'text/plain' }); res.end(d); });
+}).listen(8765);
+
+const attendre = (ms) => new Promise(r => setTimeout(r, ms));
+const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + texte); console.log('✓ ' + texte); };
+
+(async () => {
+  const nav = await chromium.launch({ channel: 'msedge' });
+  const erreurs = [];
+  const ctx = await nav.newContext({ viewport: { width: 1024, height: 1366 }, hasTouch: true, locale: 'fr-FR', timezoneId: 'Europe/Paris' });
+  const ouvrir = async (page, taille) => {
+    const p = await ctx.newPage();
+    p.on('pageerror', e => erreurs.push(page + ' : ' + e.message));
+    if (taille) await p.setViewportSize(taille);
+    await p.goto('http://localhost:8765/' + page + '?s=demo');
+    return p;
+  };
+
+  // --- Lui : un thé, la bonbonne, du poulet
+  const lui = await ouvrir('index.html');
+  await lui.waitForSelector('[data-maintenant="the"]');
+  await lui.click('[data-maintenant="the"]');
+  verifier(await lui.isVisible('#confirmation .titre-ok'), 'lui : confirmation après « thé »');
+  await lui.click('#c-ok');
+  await attendre(800);
+  await lui.click('[data-maintenant="bonbonne"]');
+  await lui.waitForSelector('#toast:not([hidden])');
+  verifier((await lui.textContent('#toast')).length > 0, 'lui : notification (simulée) envoyée pour la bonbonne');
+  await lui.click('#c-ok');
+  await attendre(800);
+  await lui.click('[data-page="courses"]');
+  await attendre(800);
+  await lui.click('[data-liste="poulet"]');
+  await attendre(500);
+
+  // --- Famille (iPhone) : prénom, présence, j'arrive, message, réserve, courses, image, rappel
+  const fam = await ouvrir('famille.html', { width: 390, height: 844 });
+  await fam.fill('#prenom', 'Marie');
+  await fam.click('#ok-prenom');
+  await fam.waitForSelector('[data-presence="maison"]');
+  await fam.click('[data-presence="maison"]');
+  await fam.click('[data-statut="vu"]');
+  await attendre(500);
+  await fam.screenshot({ path: sortie + '/famille-demandes.png', fullPage: true });
+
+  await fam.click('[data-onglet="courses"]');
+  const stockAvant = Number(await fam.textContent('.compteur strong'));
+  await fam.click('[data-stock="1"]');
+  await attendre(500);
+  verifier(Number(await fam.textContent('.compteur strong')) === stockAvant + 1, 'famille : réserve de bonbonnes +1');
+  verifier(await fam.isVisible('text=Bonbonne d\'eau'), 'famille : bonbonne ajoutée seule aux courses (réserve basse)');
+  await fam.click('[data-action="ajouter-courses"]');
+  await fam.click('[data-ajouter="pain"]');
+  await attendre(500);
+  await fam.click('[data-fermer]');
+  verifier(await fam.isVisible('text=Pain'), 'famille : pain ajouté aux courses');
+  await fam.screenshot({ path: sortie + '/famille-courses.png', fullPage: true });
+
+  await fam.click('[data-onglet="messages"]');
+  await fam.click('[data-message="m-10min"]');
+  await attendre(500);
+  await fam.screenshot({ path: sortie + '/famille-messages.png', fullPage: true });
+
+  await fam.click('[data-onglet="plus"]');
+  await fam.click('[data-editer="the"]');
+  await fam.fill('[name="fr"]', 'Mon thé');
+  await fam.click('[data-champ="chercher"]');
+  await fam.fill('[data-champ="mot"]', 'thé');
+  await fam.click('[data-champ="lancer"]');
+  let picto = false;
+  try { await fam.waitForSelector('.picto', { timeout: 8000 }); picto = true; } catch (e) { console.log('  (ARASAAC injoignable : pictogramme non testé)'); }
+  if (picto) { await fam.click('.picto'); }
+  await fam.screenshot({ path: sortie + '/famille-editer-image.png' });
+  await fam.click('#form-image [type="submit"]');
+  await attendre(500);
+  verifier(await fam.isVisible('[data-editer="the"] >> text=Mon thé'), 'famille : image renommée');
+
+  const heure = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(new Date());
+  await fam.click('[data-action="nouveau-rappel"]');
+  await fam.fill('[name="heure"]', heure);
+  await fam.fill('#form-rappel [name="fr"]', 'Médicaments');
+  await fam.fill('#form-rappel [name="en"]', 'Medicine');
+  await fam.click('#form-rappel [type="submit"]');
+  await attendre(500);
+  verifier(await fam.isVisible('text=Médicaments'), 'famille : rappel créé');
+  await fam.screenshot({ path: sortie + '/famille-plus.png', fullPage: true });
+
+  // --- Lui : le rappel puis le message s'affichent en grand
+  await lui.reload();
+  await lui.waitForSelector('#annonce:not([hidden])');
+  verifier((await lui.textContent('#annonce')).includes('Medicine'), 'lui : rappel « Medicine » affiché en grand');
+  await lui.screenshot({ path: sortie + '/lui-rappel.png' });
+  await lui.click('#a-ok');
+  await lui.waitForSelector('#annonce:not([hidden]) >> text=Coming in 10 minutes');
+  verifier(true, 'lui : message « Coming in 10 minutes » de Marie affiché');
+  await lui.screenshot({ path: sortie + '/lui-message.png' });
+  await lui.click('#a-ok');
+  await attendre(500);
+  verifier(await lui.isHidden('#annonce'), 'lui : annonce fermée après OK');
+  verifier((await lui.textContent('.presences')).includes('Marie'), 'lui : Marie affichée « at home »');
+  verifier((await lui.textContent('.statuts')).includes('Marie is coming'), 'lui : « Marie is coming » pour le thé');
+  if (picto) verifier(await lui.isVisible('[data-maintenant="the"] img.visuel'), 'lui : le thé montre le pictogramme');
+  await lui.screenshot({ path: sortie + '/lui-accueil.png', fullPage: true });
+
+  // --- Lui : photo pour plus tard
+  await lui.click('[data-page="plustard"]');
+  await lui.setInputFiles('#photo-envie', path.join(racine, 'icone-lui-512.png'));
+  await lui.waitForSelector('#confirmation:not([hidden]) img.visuel');
+  verifier(true, 'lui : photo prise → confirmation avec la photo');
+  await lui.click('#c-ok');
+  await lui.click('[data-liste="chaussons"]');
+  await attendre(800);
+  await lui.screenshot({ path: sortie + '/lui-plus-tard.png', fullPage: true });
+
+  // --- Taille du texte
+  await lui.click('[data-page="accueil"]');
+  await lui.click('#b-taille');
+  await lui.screenshot({ path: sortie + '/lui-grande-taille.png' });
+
+  // --- Famille : photo reçue, message vu, rappel fait
+  await fam.reload();
+  await fam.click('[data-onglet="demandes"]');
+  verifier(await fam.isVisible('.ligne img.visuel'), 'famille : la photo de l\'envie est visible');
+  verifier((await fam.textContent('body')).includes('Médicaments'), 'famille : rappel du jour listé');
+  await fam.click('[data-onglet="messages"]');
+  verifier(await fam.isVisible('.etiquette.verte'), 'famille : message marqué « Vu ✅ »');
+
+  // --- Téléphone de lui (petit écran)
+  const tel = await ouvrir('index.html', { width: 390, height: 844 });
+  await tel.waitForSelector('[data-maintenant="the"]');
+  await tel.screenshot({ path: sortie + '/lui-iphone.png' });
+
+  verifier(erreurs.length === 0, 'aucune erreur JavaScript' + (erreurs.length ? ' : ' + erreurs.join(' | ') : ''));
+  await nav.close();
+  serveur.close();
+})().catch(async e => { console.error(e.message); process.exit(1); });
