@@ -140,6 +140,10 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
   await tel.waitForSelector('[data-maintenant="the"]');
   await tel.screenshot({ path: sortie + '/lui-iphone.png' });
 
+  await fam.emulateMedia({ colorScheme: 'dark' });
+  await fam.click('[data-onglet="demandes"]');
+  await fam.screenshot({ path: sortie + '/famille-sombre.png' });
+
   verifier(erreurs.length === 0, 'aucune erreur JavaScript' + (erreurs.length ? ' : ' + erreurs.join(' | ') : ''));
   await nav.close();
   serveur.close();

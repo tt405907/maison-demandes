@@ -81,7 +81,19 @@
     const rappels = etat.demandes.filter(d => d.type === 'rappel' && Date.now() - new Date(d.date).getTime() < 86400000);
     const envies = ouvertes(etat, 'envie');
     const historique = etat.demandes.filter(d => d.type !== 'rappel' && (d.statut === 'fait' || d.statut === 'annule')).slice(0, 25);
-    return `
+    const enAttente = maintenant.filter(d => d.statut === 'nouveau');
+    const urgentes = enAttente.filter(d => d.urgent).length;
+    const resume = enAttente.length
+      ? `<div class="resume attente${urgentes ? ' urgent' : ''}">
+          <span class="chiffre">${enAttente.length}</span>
+          <span class="texte"><strong>${e(t(enAttente.length > 1 ? 'demandesEnAttente' : 'demandeEnAttente'))}</strong>
+            <small>${e(urgentes ? t('dontUrgentes', { n: urgentes }) : App.libelle(enAttente[0]) + ' · ' + App.depuis(enAttente[0].date))}</small></span>
+        </div>`
+      : `<div class="resume calme">
+          <span class="chiffre">${icone('check')}</span>
+          <span class="texte"><strong>${e(t('toutCalme'))}</strong><small>${e(t('rienMaintenant'))}</small></span>
+        </div>`;
+    return resume + `
       <div class="choix-presence" role="group">${Object.keys(EMOJIS_PRESENCE).map(s => `
         <button class="puce-choix${moi && moi.statut === s ? ' actif' : ''}" data-presence="${s}"><span>${EMOJIS_PRESENCE[s]}</span>${e(t('presences')[s])}</button>`).join('')}
       </div>

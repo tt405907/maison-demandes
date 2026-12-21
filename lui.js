@@ -36,7 +36,7 @@
   function bandeauPresence(etat) {
     if (!etat.famille.length) return '';
     return `<div class="presences">${etat.famille.map(f => `
-      <div class="presence ${e(f.statut)}">
+      <div class="presence verre ${e(f.statut)}">
         <span class="avatar">${e(initiale(f.prenom))}<span class="lieu">${EMOJIS_PRESENCE[f.statut] || ''}</span></span>
         <span class="qui"><strong>${e(f.prenom)}</strong><small>${e(t('presences')[f.statut] || '')}</small></span>
       </div>`).join('')}</div>`;
@@ -49,12 +49,12 @@
       <div class="statut ${d.statut}">
         <span class="mini" data-cat="${e(categorie(d))}">${App.visuel(d)}</span>
         <span class="quoi">${e(App.libelle(d))}</span>
-        <strong class="etat">${icone(d.statut === 'vu' ? 'check' : 'horloge')}${e(texteStatut(d))}</strong>
+        <strong class="etat">${d.statut === 'vu' ? icone('check') : '<span class="point"></span>'}${e(texteStatut(d))}</strong>
       </div>`).join('')}</div>`;
   }
 
   function enTete(titre, droite) {
-    return `<div class="navigation">
+    return `<div class="navigation verre">
       <button class="bouton retour" data-page="${page === 'liste' ? 'courses' : 'accueil'}">${icone('retour')}${e(t('retour'))}</button>
       <h1 class="titre-page">${e(titre)}</h1>
       <span class="droite">${droite || ''}</span>
@@ -120,10 +120,10 @@
     const date = new Intl.DateTimeFormat(l, { weekday: 'long', day: 'numeric', month: 'long' }).format(maintenant);
     barre.innerHTML = `
       <div class="horloge">
-        <span class="heure">${e(new Intl.DateTimeFormat(l, { hour: '2-digit', minute: '2-digit' }).format(maintenant))}</span>
         <span class="date">${e(date.charAt(0).toUpperCase() + date.slice(1))}</span>
+        <span class="heure">${e(new Intl.DateTimeFormat(l, { hour: '2-digit', minute: '2-digit' }).format(maintenant))}</span>
       </div>
-      <div class="outils">
+      <div class="outils verre">
         <div class="langues" role="group" aria-label="${e(t('langue'))}">
           <button data-langue="en"${App.langue() === 'en' ? ' class="actif"' : ''}>EN</button><button data-langue="fr"${App.langue() === 'fr' ? ' class="actif"' : ''}>FR</button>
         </div>
