@@ -1,0 +1,11 @@
+{
+  "name": "Home help",
+  "short_name": "Home help",
+  "display": "standalone",
+  "background_color": "#f6f1e7",
+  "theme_color": "#f6f1e7",
+  "icons": [
+    { "src": "icone-lui-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icone-lui-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

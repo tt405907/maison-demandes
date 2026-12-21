@@ -1,0 +1,11 @@
+{
+  "name": "Famille",
+  "short_name": "Famille",
+  "display": "standalone",
+  "background_color": "#f6f1e7",
+  "theme_color": "#f6f1e7",
+  "icons": [
+    { "src": "icone-famille-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icone-famille-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

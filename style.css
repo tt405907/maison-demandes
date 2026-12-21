@@ -1,0 +1,128 @@
+:root {
+  --fond: #f6f1e7;
+  --carte: #ffffff;
+  --texte: #1d1d1f;
+  --doux: #5f5a52;
+  --bord: #ddd5c6;
+  --vert: #1f8a4c;
+  --vert-clair: #e2f4e8;
+  --orange: #c45c00;
+  --orange-clair: #fff0de;
+  --rouge: #c42b2b;
+  --rouge-clair: #fde7e7;
+  --bleu: #1f5fbf;
+  --rayon: 22px;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--fond);
+  color: var(--texte);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 18px;
+  /* Pas de zoom au double-appui, pas de sélection de texte par accident. */
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+input { -webkit-user-select: text; user-select: text; }
+
+button { font: inherit; color: inherit; cursor: pointer; }
+
+.barre { display: flex; gap: 10px; justify-content: flex-end; align-items: center; padding: 12px 0; flex-wrap: wrap; }
+.barre .titre { margin-right: auto; font-size: 24px; }
+
+.message { background: var(--orange-clair); color: var(--orange); border-radius: 14px; padding: 10px 14px; margin: 0 0 12px; font-weight: 600; }
+
+.bouton {
+  border: 2px solid var(--bord); background: var(--carte); border-radius: 14px;
+  padding: 12px 18px; font-weight: 600; min-height: 52px;
+}
+.bouton.principal { background: var(--vert); border-color: var(--vert); color: #fff; }
+.bouton.petit { min-height: 44px; padding: 8px 14px; font-size: 16px; }
+.bouton:active, .tuile:active { transform: scale(0.97); }
+
+/* ---- Écran « lui » : grosses tuiles ---- */
+.lui h2 { font-size: 28px; margin: 26px 4px 12px; }
+.grille {
+  display: grid; gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(150px, 22vw, 230px), 1fr));
+}
+.grille.larges { grid-template-columns: repeat(2, 1fr); margin-top: 16px; }
+.tuile {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  min-height: clamp(150px, 20vw, 220px); padding: 14px 10px;
+  background: var(--carte); border: 3px solid var(--bord); border-radius: var(--rayon);
+  box-shadow: 0 3px 0 var(--bord);
+}
+.tuile .emoji { font-size: clamp(64px, 9vw, 104px); line-height: 1; }
+.tuile .nom { font-size: clamp(20px, 2.6vw, 28px); font-weight: 700; text-align: center; line-height: 1.15; }
+.tuile.urgente { border-color: var(--rouge); background: var(--rouge-clair); box-shadow: 0 3px 0 var(--rouge); }
+.tuile.cochee { border-color: var(--vert); background: var(--vert-clair); box-shadow: 0 3px 0 var(--vert); }
+.tuile .coche, .tuile .pastille {
+  position: absolute; top: 10px; right: 10px; min-width: 44px; height: 44px; border-radius: 22px; padding: 0 10px;
+  display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 800; color: #fff; background: var(--vert);
+}
+.tuile.large { min-height: clamp(130px, 16vw, 190px); flex-direction: row; gap: 18px; }
+.tuile.large .nom { font-size: clamp(24px, 3.2vw, 36px); }
+
+.statuts { display: grid; gap: 10px; margin-bottom: 16px; }
+.statut {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 12px 18px; border-radius: 18px; font-size: clamp(20px, 2.6vw, 28px);
+  background: var(--orange-clair); border: 3px solid var(--orange);
+}
+.statut .emoji { font-size: 1.6em; }
+.statut strong { margin-left: auto; }
+.statut.vu { background: var(--vert-clair); border-color: var(--vert); }
+
+.navigation { display: flex; gap: 12px; justify-content: space-between; position: sticky; top: 0; padding: 8px 0; background: var(--fond); z-index: 2; }
+.navigation .bouton { font-size: 24px; min-height: 64px; padding: 12px 24px; }
+.vide { font-size: 22px; color: var(--doux); text-align: center; padding: 30px 0; }
+
+.confirmation {
+  position: fixed; inset: 0; z-index: 10; background: rgba(29, 29, 31, 0.55);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.confirmation[hidden] { display: none; }
+.confirmation .boite {
+  background: var(--carte); border-radius: 32px; padding: 30px; width: min(640px, 100%); text-align: center;
+}
+.confirmation .geant { font-size: clamp(110px, 18vw, 170px); line-height: 1.1; }
+.confirmation .nom { font-size: clamp(28px, 4vw, 40px); font-weight: 800; }
+.confirmation .titre-ok { font-size: clamp(32px, 5vw, 48px); font-weight: 800; color: var(--vert); margin-top: 10px; }
+.confirmation .sous-titre { font-size: 22px; color: var(--doux); margin-top: 6px; }
+.confirmation .actions { display: flex; gap: 14px; justify-content: center; margin-top: 26px; flex-wrap: wrap; }
+.confirmation .actions .bouton { font-size: 26px; min-height: 72px; padding: 14px 30px; }
+
+/* ---- Écran « famille » ---- */
+.famille main { max-width: 760px; margin: 0 auto; }
+.carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 18px; padding: 14px 16px; margin-bottom: 14px; }
+.carte h2 { font-size: 21px; margin: 4px 0 10px; display: inline; }
+.carte > h2 { display: block; }
+.carte h3 { font-size: 18px; margin: 16px 0 6px; }
+.carte summary { cursor: pointer; padding: 4px 0; }
+.famille .vide { font-size: 17px; padding: 8px 0; }
+.ligne { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--bord); }
+.ligne .emoji { font-size: 34px; width: 44px; text-align: center; }
+.ligne .texte { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ligne .texte small { color: var(--doux); }
+.ligne .boutons { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.ligne.urgente .texte strong { color: var(--rouge); }
+.ligne.passee { opacity: 0.75; }
+.copie { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.copie code { background: var(--fond); padding: 8px 10px; border-radius: 10px; word-break: break-all; }
+
+.installation { max-width: 560px; margin: 20px auto; display: grid; gap: 12px; }
+.installation label { display: grid; gap: 6px; font-weight: 600; }
+.installation input { font: inherit; padding: 12px; border: 2px solid var(--bord); border-radius: 12px; }
+
+@media (max-width: 520px) {
+  .ligne { flex-wrap: wrap; }
+  .ligne .boutons { width: 100%; }
+  .ligne .boutons .bouton { flex: 1; }
+}
