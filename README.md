@@ -145,3 +145,9 @@ Une fois les pages en ligne (étape 2), ouvre `…/famille.html?s=demo` ou `…/
 
 - `node tests/serveur.test.js` : teste `serveur/Code.gs` avec une imitation des services Google (`serveur/gas-mock.js`).
 - `node tests/navigateur.test.js` : parcours complet dans Microsoft Edge. Il demande `playwright-core`, via `npm i playwright-core`.
+
+## Crédits
+
+- Police **Lexend** (dossier `polices/`), conçue pour faciliter la lecture : SIL Open Font License.
+- Pictogrammes **ARASAAC** (Sergio Palao, gouvernement d'Aragon) : CC BY-NC-SA, usage non commercial.
+

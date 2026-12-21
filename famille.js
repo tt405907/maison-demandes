@@ -16,19 +16,28 @@
   const ouverte = d => d.statut === 'nouveau' || d.statut === 'vu';
   const ouvertes = (etat, type) => etat.demandes.filter(d => d.type === type && ouverte(d));
 
-  function ligne(d, boutons, sansStatut) {
-    const statut = d.statut === 'vu' ? `✅ ${e(t('statuts').vu)}${d.par ? ' · ' + e(d.par) : ''}`
-      : d.statut === 'fait' ? `✅ ${e(t('statuts').fait)}${d.par ? ' · ' + e(d.par) : ''}` : `⏳ ${e(t('statuts').nouveau)}`;
-    return `<div class="ligne${d.urgent ? ' urgente' : ''} ${d.statut}">
-      <span class="mini">${App.visuel(d)}</span>
+  const categorie = (d) => d.cat || ((App.etat().catalogue.find(i => i.id === d.element) || {}).cat) || (d.type === 'envie' ? 'envies' : d.type === 'rappel' ? 'besoins' : '');
+  const mini = (d) => `<span class="mini" data-cat="${e(categorie(d))}">${App.visuel(d)}</span>`;
+
+  function ligne(d, boutons, options) {
+    const o = options || {};
+    const statut = d.statut === 'vu' || d.statut === 'fait'
+      ? `<span class="puce ok">${e(t('statuts')[d.statut])}${d.par ? ' · ' + e(d.par) : ''}</span>`
+      : `<span class="puce attente">${e(t('statuts').nouveau)}</span>`;
+    return `<div class="ligne${d.urgent ? ' urgente' : ''}${o.compacte ? ' compacte' : ''} ${d.statut}">
+      ${mini(d)}
       <div class="texte"><strong>${e(App.libelle(d))}</strong>
-        <small>${e(App.depuis(d.date))}${d.de && d.de !== 'auto' ? ' · ' + e(d.de) : ''}${sansStatut ? '' : ' · ' + statut}</small></div>
+        <small>${e(App.depuis(d.date))}${d.de && d.de !== 'auto' ? ' · ' + e(d.de) : ''}</small>${o.sansStatut ? '' : statut}</div>
       <div class="boutons">${boutons}</div>
     </div>`;
   }
   const bouton = (id, statut, texte, principal) =>
-    `<button class="bouton${principal ? ' principal' : ''}" data-id="${e(id)}" data-statut="${statut}">${e(texte)}</button>`;
+    `<button class="bouton petit${principal ? ' principal' : ''}" data-id="${e(id)}" data-statut="${statut}">${e(texte)}</button>`;
   const vide = (texte) => `<p class="vide">${e(texte)}</p>`;
+  const groupe = (titre, contenu, extra) => `<section class="groupe">
+      <h2 class="titre-groupe">${e(titre)}${extra ? `<span class="compte">${extra}</span>` : ''}</h2>
+      <div class="carte">${contenu}</div>
+    </section>`;
 
   // ---------------------------------------------------------------- Affichage
 
@@ -45,17 +54,24 @@
   }
 
   function dessinerBarre() {
-    barre.innerHTML = `<strong class="titre">🏠 ${e(t('titreFamille'))}</strong>
-      <button class="bouton petit" id="b-langue">${App.langue() === 'fr' ? '🇬🇧 English' : '🇫🇷 Français'}</button>`;
-    barre.querySelector('#b-langue').onclick = () => { App.changerLangue(App.langue() === 'fr' ? 'en' : 'fr'); afficher(App.etat()); };
+    const titre = prenom && !saisiePrenom ? t('onglets')[onglet] : t('titreFamille');
+    barre.innerHTML = `
+      <div class="titres">
+        <span class="sur-titre">${e(prenom ? t('bonjour', { prenom }) : t('titreFamille'))}</span>
+        <h1 class="grand-titre">${e(titre)}</h1>
+      </div>
+      <div class="langues petit" role="group">
+        <button data-langue="fr"${App.langue() === 'fr' ? ' class="actif"' : ''}>FR</button><button data-langue="en"${App.langue() === 'en' ? ' class="actif"' : ''}>EN</button>
+      </div>`;
+    barre.querySelectorAll('[data-langue]').forEach(b => { b.onclick = () => { App.changerLangue(b.dataset.langue); afficher(App.etat()); }; });
   }
 
   function dessinerOnglets(etat) {
     const nb = { demandes: ouvertes(etat, 'maintenant').length, courses: ouvertes(etat, 'courses').length };
-    const icones = { demandes: '🔔', courses: '🛒', messages: '💬', plus: '⚙️' };
+    const icones = { demandes: 'cloche', courses: 'panier', messages: 'message', plus: 'reglages' };
     onglets.innerHTML = Object.keys(icones).map(o => `
       <button class="onglet${o === onglet ? ' actif' : ''}" data-onglet="${o}">
-        <span>${icones[o]}</span>${e(t('onglets')[o])}${nb[o] ? `<span class="pastille-petite">${nb[o]}</span>` : ''}
+        ${icone(icones[o])}<span>${e(t('onglets')[o])}</span>${nb[o] ? `<span class="pastille-petite">${nb[o]}</span>` : ''}
       </button>`).join('');
   }
 
@@ -66,107 +82,95 @@
     const envies = ouvertes(etat, 'envie');
     const historique = etat.demandes.filter(d => d.type !== 'rappel' && (d.statut === 'fait' || d.statut === 'annule')).slice(0, 25);
     return `
-      <section class="carte">
-        <h2>📍 ${e(t('jeSuis'))} ${e(prenom)}</h2>
-        <div class="choix-presence">${Object.keys(EMOJIS_PRESENCE).map(s => `
-          <button class="bouton petit${moi && moi.statut === s ? ' principal' : ''}" data-presence="${s}">${EMOJIS_PRESENCE[s]} ${e(t('presences')[s])}</button>`).join('')}
-        </div>
-      </section>
-      <section class="carte">
-        <h2>🔔 ${e(t('maintenant'))}</h2>
-        ${maintenant.length ? maintenant.map(d => ligne(d,
-            (d.statut === 'nouveau' ? bouton(d.id, 'vu', t('jArrive'), true) : '') + bouton(d.id, 'fait', t('fait')))).join('')
-          : vide(t('rienMaintenant'))}
-      </section>
-      ${rappels.length ? `<section class="carte">
-        <h2>⏰ ${e(t('rappelsDuJour'))}</h2>
-        ${rappels.map(d => ligne(d, d.statut === 'nouveau' ? bouton(d.id, 'fait', t('fait')) : '')).join('')}
-      </section>` : ''}
-      <section class="carte">
-        <h2>⭐ ${e(t('plusTard'))} (${envies.length})</h2>
-        ${envies.length ? envies.map(d => ligne(d,
-            (d.statut === 'nouveau' ? bouton(d.id, 'vu', t('cestNote'), true) : '') + bouton(d.id, 'fait', t('fait')))).join('')
-          : vide(t('listeVide'))}
-      </section>
-      <details class="carte">
-        <summary><h2>🕘 ${e(t('historique'))}</h2></summary>
-        ${historique.map(d => `<div class="ligne passee"><span class="mini">${App.visuel(d)}</span>
+      <div class="choix-presence" role="group">${Object.keys(EMOJIS_PRESENCE).map(s => `
+        <button class="puce-choix${moi && moi.statut === s ? ' actif' : ''}" data-presence="${s}"><span>${EMOJIS_PRESENCE[s]}</span>${e(t('presences')[s])}</button>`).join('')}
+      </div>
+      ${groupe(t('maintenant'), maintenant.length ? maintenant.map(d => ligne(d,
+          (d.statut === 'nouveau' ? bouton(d.id, 'vu', t('jArrive'), true) : '') + bouton(d.id, 'fait', t('fait')))).join('')
+        : vide(t('rienMaintenant')))}
+      ${rappels.length ? groupe(t('rappelsDuJour'), rappels.map(d => ligne(d, d.statut === 'nouveau' ? bouton(d.id, 'fait', t('fait')) : '')).join('')) : ''}
+      ${groupe(t('plusTard'), envies.length ? envies.map(d => ligne(d,
+          (d.statut === 'nouveau' ? bouton(d.id, 'vu', t('cestNote'), true) : '') + bouton(d.id, 'fait', t('fait')))).join('')
+        : vide(t('listeVide')), envies.length || '')}
+      <details class="groupe">
+        <summary class="titre-groupe">${e(t('historique'))}</summary>
+        <div class="carte">${historique.map(d => `<div class="ligne passee">${mini(d)}
           <div class="texte"><strong>${e(App.libelle(d))}</strong>
-          <small>${e(App.depuis(d.maj || d.date))} · ${e(t('statuts')[d.statut])}${d.par ? ' · ' + e(d.par) : ''}</small></div></div>`).join('')}
+          <small>${e(App.depuis(d.maj || d.date))} · ${e(t('statuts')[d.statut])}${d.par ? ' · ' + e(d.par) : ''}</small></div></div>`).join('') || vide(t('listeVide'))}</div>
       </details>`;
   }
 
   function ongletCourses(etat) {
     const courses = ouvertes(etat, 'courses');
     return `
-      <section class="carte">
-        <h2>🛒 ${e(t('courses'))} (${courses.length})</h2>
-        ${courses.length ? courses.map(d => ligne(d, bouton(d.id, 'fait', t('achete'), true))).join('') : vide(t('listeVide'))}
-        <p><button class="bouton large" data-action="ajouter-courses">➕ ${e(t('ajouterCourses'))}</button></p>
-      </section>
-      <section class="carte">
-        <h2>🚰 ${e(t('reserve'))}</h2>
-        <div class="compteur">
-          <button class="bouton" data-stock="-1">−</button><strong>${etat.stock}</strong><button class="bouton" data-stock="1">+</button>
-        </div>
-      </section>`;
+      ${groupe(t('aAcheter'), (courses.length ? courses.map(d => ligne(d, bouton(d.id, 'fait', t('achete'), true), { compacte: true, sansStatut: true })).join('') : vide(t('listeVide'))) +
+        `<button class="ligne-action" data-action="ajouter-courses">${icone('plus')}${e(t('ajouterCourses'))}</button>`, courses.length || '')}
+      ${groupe(t('reserve'), `<div class="compteur">
+          <span class="mini" data-cat="boire">🚰</span>
+          <div class="pas-a-pas">
+            <button class="bouton rond-petit" data-stock="-1" aria-label="−">${icone('moins')}</button><strong>${etat.stock}</strong><button class="bouton rond-petit" data-stock="1" aria-label="+">${icone('plus')}</button>
+          </div>
+        </div>`)}`;
   }
 
   function ongletMessages(etat) {
     const modeles = etat.catalogue.filter(i => i.type === 'message' && i.actif !== false);
     return `
-      <section class="carte">
-        <h2>💬 ${e(t('envoyerMessage'))}</h2>
+      <section class="groupe">
+        <h2 class="titre-groupe">${e(t('envoyerMessage'))}</h2>
         <div class="grille-petite">${modeles.map(i => `
-          <button class="tuile-petite" data-message="${e(i.id)}">${App.visuel(i)}<span>${e(App.libelle(i))}</span></button>`).join('')}
+          <button class="tuile-petite" data-message="${e(i.id)}"><span class="mini" data-cat="messages">${App.visuel(i)}</span><span>${e(App.libelle(i))}</span></button>`).join('')}
         </div>
       </section>
-      <section class="carte">
-        <h2>📨 ${e(t('messagesEnvoyes'))}</h2>
-        ${etat.messages.length ? etat.messages.map(m => `<div class="ligne"><span class="mini">${App.visuel(m)}</span>
+      ${groupe(t('messagesEnvoyes'), etat.messages.length ? etat.messages.map(m => `<div class="ligne">
+          <span class="mini" data-cat="messages">${App.visuel(m)}</span>
           <div class="texte"><strong>${e(App.libelle(m))}</strong><small>${e(App.depuis(m.date))} · ${e(m.de || '')}</small></div>
-          <div class="boutons"><span class="etiquette${m.lu ? ' verte' : ''}">${e(m.lu ? t('vuParLui') : t('pasEncoreVu'))}</span></div></div>`).join('')
-          : vide(t('listeVide'))}
-      </section>`;
+          <div class="boutons"><span class="etiquette${m.lu ? ' verte' : ''}">${m.lu ? icone('check') : ''}${e(m.lu ? t('vuParLui') : t('pasEncoreVu'))}</span></div></div>`).join('')
+        : vide(t('listeVide')))}`;
   }
 
   function ongletPlus(etat) {
     const items = etat.catalogue.filter(i => i.type === filtreCatalogue);
     const liens = App.estDemo(config) ? '' : ['index.html', 'famille.html'].map((page, n) => {
       const lien = App.lienPartage(page, config);
-      return `<p>${e(n ? t('lienFamille') : t('lienLui'))}</p>
-        <div class="copie"><button class="bouton" data-partager="${e(lien)}">${e(t('partager'))}</button>
-          <button class="bouton" data-copier="${e(lien)}">${e(t('copier'))}</button></div>`;
+      return `<div class="ligne">
+          <span class="mini">${icone(n ? 'personne' : 'telephone')}</span>
+          <div class="texte"><strong>${e(n ? t('lienFamille') : t('lienLui'))}</strong></div>
+          <div class="boutons">
+            <button class="bouton petit" data-copier="${e(lien)}" aria-label="${e(t('copier'))}">${icone('copier')}</button>
+            <button class="bouton petit principal" data-partager="${e(lien)}">${icone('partager')}${e(t('partager'))}</button>
+          </div></div>`;
     }).join('');
     return `
-      <section class="carte">
-        <h2>🖼️ ${e(t('catalogueTitre'))}</h2>
+      <section class="groupe">
+        <h2 class="titre-groupe">${e(t('catalogueTitre'))}</h2>
         <p class="aide">${e(t('catalogueAide'))}</p>
-        <div class="filtres">${Object.keys(t('types')).map(ty => `
-          <button class="bouton petit${ty === filtreCatalogue ? ' principal' : ''}" data-filtre="${ty}">${e(t('types')[ty])}</button>`).join('')}
+        <div class="segments" role="group">${Object.keys(t('types')).map(ty => `
+          <button class="${ty === filtreCatalogue ? 'actif' : ''}" data-filtre="${ty}">${e(t('types')[ty])}</button>`).join('')}
         </div>
         <div class="grille-petite">
-          <button class="tuile-petite nouvelle" data-action="nouvelle-image"><span class="emoji">➕</span><span>${e(t('nouvelleImage'))}</span></button>
+          <button class="tuile-petite nouvelle" data-action="nouvelle-image"><span class="mini">${icone('plus')}</span><span>${e(t('nouvelleImage'))}</span></button>
           ${items.map(i => `<button class="tuile-petite${i.actif === false ? ' masquee' : ''}${i.urgent ? ' urgente' : ''}" data-editer="${e(i.id)}">
-            ${App.visuel(i)}<span>${e(App.libelle(i))}</span>${i.actif === false ? `<small>${e(t('masque'))}</small>` : ''}</button>`).join('')}
+            <span class="mini" data-cat="${e(i.cat)}">${App.visuel(i)}</span><span>${e(App.libelle(i))}</span>${i.actif === false ? `<small>${e(t('masque'))}</small>` : ''}</button>`).join('')}
         </div>
       </section>
-      <section class="carte">
-        <h2>⏰ ${e(t('rappelsTitre'))}</h2>
+      <section class="groupe">
+        <h2 class="titre-groupe">${e(t('rappelsTitre'))}</h2>
         <p class="aide">${e(t('rappelsAide'))}</p>
-        ${etat.rappels.map(r => `<div class="ligne${r.actif === false ? ' passee' : ''}"><span class="mini">${App.visuel(r)}</span>
-          <div class="texte"><strong>${e(r.heure)} · ${e(App.libelle(r))}</strong><small>${e(texteJours(r.jours))}</small></div>
-          <div class="boutons"><button class="bouton" data-rappel="${e(r.id)}">✏️</button></div></div>`).join('')}
-        <p><button class="bouton large" data-action="nouveau-rappel">➕ ${e(t('nouveauRappel'))}</button></p>
+        <div class="carte">
+          ${etat.rappels.map(r => `<button class="ligne ligne-bouton${r.actif === false ? ' passee' : ''}" data-rappel="${e(r.id)}">
+            <span class="mini" data-cat="besoins">${App.visuel(r)}</span>
+            <span class="texte"><strong><span class="heure-rappel">${e(r.heure)}</span>${e(App.libelle(r))}</strong><small>${e(texteJours(r.jours))}</small></span>
+            ${icone('crayon', 'discret')}</button>`).join('')}
+          <button class="ligne-action" data-action="nouveau-rappel">${icone('plus')}${e(t('nouveauRappel'))}</button>
+        </div>
       </section>
-      <section class="carte">
-        <h2>📲 ${e(t('alertes'))}</h2>
-        <p>${e(t('alertesAide'))}</p>
-        <div class="copie"><code>${e(etat.topic)}</code><button class="bouton" data-copier="${e(etat.topic)}">${e(t('copier'))}</button></div>
-        ${liens ? `<h2>🔗 ${e(t('liens'))}</h2>${liens}` : ''}
-        <p><button class="bouton" data-action="prenom">✏️ ${e(t('jeSuis'))} ${e(prenom)}</button></p>
-        <p class="aide">${e(t('creditArasaac'))}</p>
-      </section>`;
+      ${groupe(t('alertes'), `<p class="aide dans-carte">${e(t('alertesAide'))}</p>
+        <div class="copie"><code>${e(etat.topic)}</code><button class="bouton petit" data-copier="${e(etat.topic)}">${icone('copier')}${e(t('copier'))}</button></div>`)}
+      ${liens ? groupe(t('liens'), liens) : ''}
+      ${groupe(t('reglages'), `<button class="ligne ligne-bouton" data-action="prenom">
+          <span class="mini">${icone('personne')}</span><span class="texte"><strong>${e(prenom)}</strong><small>${e(t('jeSuis'))}</small></span>${icone('crayon', 'discret')}</button>`)}
+      <p class="aide credit">${e(t('creditArasaac'))}</p>`;
   }
 
   const texteJours = (jours) => (!jours || jours === 'tous') ? t('tousLesJours') : jours.split(',').map(j => j.trim()).join(' · ');
@@ -174,8 +178,9 @@
   function demanderPrenom() {
     saisiePrenom = true;
     onglets.innerHTML = '';
+    dessinerBarre();
     ecran.innerHTML = `<section class="carte installation">
-      <h2>👋 ${e(t('jeSuis'))}</h2>
+      <h2>${e(t('jeSuis'))}</h2>
       <label>${e(t('tonPrenom'))}<input id="prenom" type="text" autocomplete="given-name" value="${e(prenom)}"></label>
       <button class="bouton principal" id="ok-prenom">${e(t('enregistrer'))}</button></section>`;
     ecran.querySelector('#ok-prenom').onclick = () => {
@@ -191,7 +196,7 @@
   // ---------------------------------------------------------------- Fenêtres (modales)
 
   function ouvrirModale(html, rafraichissable) {
-    modale.innerHTML = `<div class="boite-modale"><button class="bouton petit fermer" data-fermer>✖ ${e(t('fermer'))}</button>${html}</div>`;
+    modale.innerHTML = `<div class="boite-modale"><div class="poignee"></div><button class="rond fermer" data-fermer aria-label="${e(t('fermer'))}">${icone('fermer')}</button>${html}</div>`;
     modale.hidden = false;
     modale.dataset.rafraichir = rafraichissable ? '1' : '';
     document.body.classList.add('bloque');
@@ -208,7 +213,7 @@
     const surLaListe = new Set(ouvertes(etat, 'courses').map(d => d.element));
     return etat.catalogue.filter(i => i.type === 'courses' && i.actif !== false).map(i => `
       <button class="tuile-petite${surLaListe.has(i.id) ? ' cochee' : ''}" data-ajouter="${e(i.id)}" ${surLaListe.has(i.id) ? 'disabled' : ''}>
-        ${App.visuel(i)}<span>${e(App.libelle(i))}</span></button>`).join('');
+        <span class="mini" data-cat="${e(i.cat)}">${App.visuel(i)}</span><span>${e(App.libelle(i))}</span></button>`).join('');
   }
 
   // Choix de l'image : emoji seul, photo (appareil photo / galerie) ou pictogramme ARASAAC.
@@ -216,9 +221,9 @@
     return `<div class="zone-image" data-image="${e(image || '')}">
         <div class="apercu"></div>
         <div class="boutons-image">
-          <label class="bouton petit">📷 ${e(t('photo'))}<input type="file" accept="image/*" data-champ="photo" hidden></label>
-          <button type="button" class="bouton petit" data-champ="chercher">🔎 ${e(t('pictogramme'))}</button>
-          <button type="button" class="bouton petit" data-champ="sans">✖ ${e(t('sansImage'))}</button>
+          <label class="bouton petit">${icone('photo')}${e(t('photo'))}<input type="file" accept="image/*" data-champ="photo" hidden></label>
+          <button type="button" class="bouton petit" data-champ="chercher">${icone('chercher')}${e(t('pictogramme'))}</button>
+          <button type="button" class="bouton petit" data-champ="sans">${icone('fermer')}${e(t('sansImage'))}</button>
         </div>
         <div class="recherche" hidden>
           <div class="copie"><input type="search" data-champ="mot" placeholder="${e(t('rechercheArasaac'))}">
@@ -237,7 +242,7 @@
     zone.querySelector('[data-champ="photo"]').onchange = async (ev) => {
       const f = ev.target.files[0];
       if (!f) return;
-      zone.querySelector('.apercu').innerHTML = '<span class="emoji">⏳</span>';
+      zone.querySelector('.apercu').innerHTML = '<span class="chargement"></span>';
       try { zone.dataset.image = await App.envoyerPhoto(f); } catch (err) { App.toast(t('photoTropLourde')); }
       apercu();
     };
@@ -251,7 +256,7 @@
       const mot = zone.querySelector('[data-champ="mot"]').value.trim();
       const res = zone.querySelector('.resultats');
       if (!mot) return;
-      res.innerHTML = '⏳';
+      res.innerHTML = '<span class="chargement"></span>';
       try {
         const r = await fetch(`https://api.arasaac.org/v1/pictograms/${App.langue() === 'en' ? 'en' : 'fr'}/search/${encodeURIComponent(mot)}`);
         const liste = r.ok ? await r.json() : [];
@@ -280,7 +285,7 @@
     const nouveau = !item;
     item = item || { type: filtreCatalogue, cat: Object.keys(CATEGORIES)[0], emoji: '', image: '', fr: '', en: '', urgent: false, actif: true };
     ouvrirModale(`
-      <h2>${nouveau ? '➕ ' + e(t('nouvelleImage')) : '✏️ ' + e(App.libelle(item))}</h2>
+      <h2>${nouveau ? e(t('nouvelleImage')) : e(App.libelle(item))}</h2>
       <form class="formulaire" id="form-image">
         <label>${e(t('type'))}<select name="type">${Object.keys(t('types')).map(ty => `<option value="${ty}"${ty === item.type ? ' selected' : ''}>${e(t('types')[ty])}</option>`).join('')}</select></label>
         <label>${e(t('rubrique'))}<select name="cat">${Object.keys(CATEGORIES).map(c => `<option value="${c}"${c === item.cat ? ' selected' : ''}>${e(App.nomCategorie(c))}</option>`).join('')}</select></label>
@@ -291,7 +296,7 @@
         ${zoneImage(item.image)}
         <label class="case"><input type="checkbox" name="urgent"${item.urgent ? ' checked' : ''}> ${e(t('urgent'))}</label>
         <label class="case"><input type="checkbox" name="actif"${item.actif !== false ? ' checked' : ''}> ${e(t('visible'))}</label>
-        <button class="bouton principal" type="submit">💾 ${e(t('enregistrer'))}</button>
+        <button class="bouton principal" type="submit">${e(t('enregistrer'))}</button>
       </form>`);
     const form = modale.querySelector('#form-image');
     const image = brancherZoneImage(form, form.elements.emoji);
@@ -313,7 +318,7 @@
     r = r || { heure: '09:00', jours: 'tous', emoji: '💊', image: '', fr: '', en: '', actif: true };
     const jours = r.jours === 'tous' ? JOURS : r.jours.split(',').map(j => j.trim());
     ouvrirModale(`
-      <h2>${nouveau ? '➕ ' + e(t('nouveauRappel')) : '✏️ ' + e(App.libelle(r))}</h2>
+      <h2>${nouveau ? e(t('nouveauRappel')) : e(App.libelle(r))}</h2>
       <form class="formulaire" id="form-rappel">
         <label>${e(t('heure'))}<input type="time" name="heure" value="${e(r.heure)}" required></label>
         <div class="label">${e(t('jours'))}</div>
@@ -324,8 +329,8 @@
         <div class="label">${e(t('image'))}</div>
         ${zoneImage(r.image)}
         <label class="case"><input type="checkbox" name="actif"${r.actif !== false ? ' checked' : ''}> ${e(t('visible'))}</label>
-        <button class="bouton principal" type="submit">💾 ${e(t('enregistrer'))}</button>
-        ${nouveau ? '' : `<button class="bouton danger" type="button" id="suppr-rappel">🗑️ ${e(t('supprimer'))}</button>`}
+        <button class="bouton principal" type="submit">${e(t('enregistrer'))}</button>
+        ${nouveau ? '' : `<button class="bouton danger" type="button" id="suppr-rappel">${icone('corbeille')}${e(t('supprimer'))}</button>`}
       </form>`);
     const form = modale.querySelector('#form-rappel');
     const image = brancherZoneImage(form, form.elements.emoji);
@@ -376,7 +381,7 @@
     if (d.action === 'nouveau-rappel') return editerRappel(null);
     if (d.action === 'prenom') return demanderPrenom();
     if (d.action === 'ajouter-courses') {
-      return ouvrirModale(`<h2>➕ ${e(t('ajouterCourses'))}</h2><div class="grille-petite" id="grille-courses">${tuilesCourses(etat)}</div>`, true);
+      return ouvrirModale(`<h2>${e(t('ajouterCourses'))}</h2><div class="grille-petite" id="grille-courses">${tuilesCourses(etat)}</div>`, true);
     }
     if (d.copier) {
       try { await navigator.clipboard.writeText(d.copier); b.textContent = t('copie'); } catch (err) { prompt('', d.copier); }

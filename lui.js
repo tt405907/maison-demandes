@@ -17,12 +17,14 @@
   const ouvertes = (etat, type) => etat.demandes.filter(d => d.type === type && ouverte(d));
   const surLaListe = (etat, element) => etat.demandes.find(d => d.element === element && ouverte(d));
   const recent = (iso, heures) => Date.now() - new Date(iso).getTime() < heures * 3600e3;
+  const categorie = (item) => item.cat || ((App.etat().catalogue.find(i => i.id === item.element) || {}).cat) || (item.type === 'envie' ? 'envies' : '');
 
   function tuile(item, attributs, extra) {
-    return `<button class="tuile${item.urgent ? ' urgente' : ''}${extra && extra.coche ? ' cochee' : ''}" ${attributs}>
-      ${App.visuel(item)}
+    const coche = extra && extra.coche;
+    return `<button class="tuile${item.urgent ? ' urgente' : ''}${coche ? ' cochee' : ''}" data-cat="${e(categorie(item))}" ${attributs}>
+      <span class="plaque">${App.visuel(item)}</span>
       <span class="nom">${e(App.libelle(item))}</span>
-      ${extra && extra.coche ? `<span class="coche">✓</span>` : ''}
+      ${coche ? `<span class="coche">${icone('check')}</span>` : ''}
     </button>`;
   }
 
@@ -34,8 +36,10 @@
   function bandeauPresence(etat) {
     if (!etat.famille.length) return '';
     return `<div class="presences">${etat.famille.map(f => `
-      <span class="presence ${e(f.statut)}"><span class="emoji">${EMOJIS_PRESENCE[f.statut] || '❔'}</span>
-      <strong>${e(f.prenom)}</strong><small>${e(t('presences')[f.statut] || '')}</small></span>`).join('')}</div>`;
+      <div class="presence ${e(f.statut)}">
+        <span class="avatar">${e(initiale(f.prenom))}<span class="lieu">${EMOJIS_PRESENCE[f.statut] || ''}</span></span>
+        <span class="qui"><strong>${e(f.prenom)}</strong><small>${e(t('presences')[f.statut] || '')}</small></span>
+      </div>`).join('')}</div>`;
   }
 
   function bandeauStatuts(etat) {
@@ -43,10 +47,18 @@
     if (!recentes.length) return '';
     return `<div class="statuts">${recentes.map(d => `
       <div class="statut ${d.statut}">
-        <span class="mini">${App.visuel(d)}</span>
-        <span>${e(App.libelle(d))}</span>
-        <strong>${d.statut === 'vu' ? '✅' : '⏳'} ${e(texteStatut(d))}</strong>
+        <span class="mini" data-cat="${e(categorie(d))}">${App.visuel(d)}</span>
+        <span class="quoi">${e(App.libelle(d))}</span>
+        <strong class="etat">${icone(d.statut === 'vu' ? 'check' : 'horloge')}${e(texteStatut(d))}</strong>
       </div>`).join('')}</div>`;
+  }
+
+  function enTete(titre, droite) {
+    return `<div class="navigation">
+      <button class="bouton retour" data-page="${page === 'liste' ? 'courses' : 'accueil'}">${icone('retour')}${e(t('retour'))}</button>
+      <h1 class="titre-page">${e(titre)}</h1>
+      <span class="droite">${droite || ''}</span>
+    </div>`;
   }
 
   function afficher(etat, msg) {
@@ -59,48 +71,66 @@
     if (page === 'accueil') {
       const nbCourses = ouvertes(etat, 'courses').length;
       const nbPlusTard = ouvertes(etat, 'envie').length;
-      ecran.innerHTML = bandeauPresence(etat) + bandeauStatuts(etat) +
-        `<div class="grille">${cat.filter(i => i.type === 'maintenant').map(i => tuile(i, `data-maintenant="${e(i.id)}"`)).join('')}</div>
-         <div class="grille larges">
-           <button class="tuile large" data-page="courses"><span class="emoji">🛒</span><span class="nom">${e(t('courses'))}</span>${nbCourses ? `<span class="pastille">${nbCourses}</span>` : ''}</button>
-           <button class="tuile large" data-page="plustard"><span class="emoji">⭐</span><span class="nom">${e(t('plusTard'))}</span>${nbPlusTard ? `<span class="pastille">${nbPlusTard}</span>` : ''}</button>
-         </div>`;
+      const sous = n => n ? t('surLaListe', { n }) : t('rienSurLaListe');
+      ecran.innerHTML = bandeauPresence(etat) + bandeauStatuts(etat) + `
+        <h2 class="titre-section">${e(t('deQuoiBesoin'))}</h2>
+        <div class="grille">${cat.filter(i => i.type === 'maintenant').map(i => tuile(i, `data-maintenant="${e(i.id)}"`)).join('')}</div>
+        <div class="grille larges">
+          <button class="tuile large courses" data-page="courses">
+            <span class="plaque">🛒</span>
+            <span class="texte"><span class="nom">${e(t('courses'))}</span><span class="sous">${e(sous(nbCourses))}</span></span>
+            ${nbCourses ? `<span class="pastille">${nbCourses}</span>` : ''}
+          </button>
+          <button class="tuile large plustard" data-page="plustard">
+            <span class="plaque">⭐</span>
+            <span class="texte"><span class="nom">${e(t('plusTard'))}</span><span class="sous">${e(sous(nbPlusTard))}</span></span>
+            ${nbPlusTard ? `<span class="pastille">${nbPlusTard}</span>` : ''}
+          </button>
+        </div>`;
     } else if (page === 'courses' || page === 'plustard') {
       const type = page === 'courses' ? 'courses' : 'envie';
       const items = cat.filter(i => i.type === type);
       const cats = [...new Set(items.map(i => i.cat))];
       const nb = ouvertes(etat, type).length;
       const photosEnvies = type === 'envie' ? ouvertes(etat, 'envie').filter(d => d.element === 'photo') : [];
-      ecran.innerHTML = `
-        <div class="navigation">
-          <button class="bouton retour" data-page="accueil">⬅️ ${e(t('retour'))}</button>
-          ${type === 'courses' ? `<button class="bouton" data-page="liste">📋 ${e(t('maListe'))} (${nb})</button>` : ''}
-        </div>
+      ecran.innerHTML = enTete(type === 'courses' ? t('courses') : t('plusTard'),
+          type === 'courses' ? `<button class="bouton" data-page="liste">${icone('liste')}${e(t('maListe'))}<span class="compte">${nb}</span></button>` : '') +
+        `<p class="consigne">${e(t('toucherPourAjouter'))}</p>
         ${type === 'envie' ? `<div class="grille">
-            <label class="tuile photo-tuile"><span class="emoji">📷</span><span class="nom">${e(t('prendrePhoto'))}</span>
+            <label class="tuile photo-tuile" data-cat="envies"><span class="plaque">${icone('photo')}</span><span class="nom">${e(t('prendrePhoto'))}</span>
               <input type="file" accept="image/*" capture="environment" id="photo-envie" hidden></label>
             ${photosEnvies.map(d => tuile(d, `data-retirer="${e(d.id)}"`, { coche: true })).join('')}
           </div>` : ''}
-        ${cats.map(c => `<h2>${e(App.nomCategorie(c))}</h2>
+        ${cats.map(c => `${cats.length > 1 ? `<h2 class="titre-section">${e(App.nomCategorie(c))}</h2>` : '<div class="espace"></div>'}
           <div class="grille">${items.filter(i => i.cat === c).map(i => tuile(i, `data-liste="${e(i.id)}"`, { coche: !!surLaListe(etat, i.id) })).join('')}</div>`).join('')}`;
       const entree = ecran.querySelector('#photo-envie');
       if (entree) entree.onchange = () => envoyerPhotoEnvie(entree.files[0]);
     } else if (page === 'liste') {
       const liste = ouvertes(etat, 'courses');
-      ecran.innerHTML = `
-        <div class="navigation"><button class="bouton retour" data-page="courses">⬅️ ${e(t('retour'))}</button></div>
-        <h2>📋 ${e(t('maListe'))}</h2>
-        ${liste.length ? `<div class="grille">${liste.map(d => tuile(d, `data-liste="${e(d.element)}"`, { coche: true })).join('')}</div>`
-                       : `<p class="vide">${e(t('listeVide'))}</p>`}`;
+      ecran.innerHTML = enTete(t('maListe')) +
+        (liste.length ? `<div class="grille">${liste.map(d => tuile(d, `data-liste="${e(d.element)}"`, { coche: true })).join('')}</div>`
+                      : `<p class="vide">${e(t('listeVide'))}</p>`);
     }
   }
 
+  // ---- Barre du haut : l'heure et la date (repères utiles), et trois réglages discrets ----
   function dessinerBarre() {
+    const l = App.langue() === 'en' ? 'en-GB' : 'fr-FR';
+    const maintenant = new Date();
+    const date = new Intl.DateTimeFormat(l, { weekday: 'long', day: 'numeric', month: 'long' }).format(maintenant);
     barre.innerHTML = `
-      <button class="bouton petit" id="b-langue">${App.langue() === 'en' ? '🇫🇷 Français' : '🇬🇧 English'}</button>
-      <button class="bouton petit" id="b-voix">${App.voixActive() ? '🔊' : '🔇'} ${e(t('voix'))}</button>
-      <button class="bouton petit" id="b-taille">🔠 ${e(t('taille'))}</button>`;
-    barre.querySelector('#b-langue').onclick = () => { App.changerLangue(App.langue() === 'en' ? 'fr' : 'en'); afficher(App.etat()); };
+      <div class="horloge">
+        <span class="heure">${e(new Intl.DateTimeFormat(l, { hour: '2-digit', minute: '2-digit' }).format(maintenant))}</span>
+        <span class="date">${e(date.charAt(0).toUpperCase() + date.slice(1))}</span>
+      </div>
+      <div class="outils">
+        <div class="langues" role="group" aria-label="${e(t('langue'))}">
+          <button data-langue="en"${App.langue() === 'en' ? ' class="actif"' : ''}>EN</button><button data-langue="fr"${App.langue() === 'fr' ? ' class="actif"' : ''}>FR</button>
+        </div>
+        <button class="rond${App.voixActive() ? '' : ' eteint'}" id="b-voix" aria-label="${e(t('voix'))}">${icone(App.voixActive() ? 'voix' : 'muet')}</button>
+        <button class="rond" id="b-taille" aria-label="${e(t('taille'))}">${icone('taille')}</button>
+      </div>`;
+    barre.querySelectorAll('[data-langue]').forEach(b => { b.onclick = () => { App.changerLangue(b.dataset.langue); afficher(App.etat()); }; });
     barre.querySelector('#b-voix').onclick = () => { App.basculerVoix(); dessinerBarre(); };
     barre.querySelector('#b-taille').onclick = () => {
       const actuelle = App.lireLocal('maison.taille', 1);
@@ -108,6 +138,7 @@
       appliquerTaille();
     };
   }
+  setInterval(dessinerBarre, 30000);
 
   // ---- Rappels et messages de la famille : affichés en grand, lus à voix haute une fois ----
   const dejaLus = new Set();
@@ -119,15 +150,16 @@
     if (!sujet) { annonce.hidden = true; annonceAffichee = null; return; }
     if (annonceAffichee === sujet.id) return;
     annonceAffichee = sujet.id;
-    const titre = rappel ? '⏰ ' + t('rappel') : '💬 ' + t('messageDe', { de: msg.de || '…' });
+    const titre = rappel ? t('rappel') : t('messageDe', { de: msg.de || '…' });
+    annonce.className = 'confirmation annonce ' + (rappel ? 'annonce-rappel' : 'annonce-message');
     annonce.innerHTML = `<div class="boite">
-        <div class="titre-annonce">${e(titre)}</div>
-        <div class="geant">${App.visuel(sujet)}</div>
+        <div class="etiquette-annonce">${icone(rappel ? 'horloge' : 'message')}${e(titre)}</div>
+        <div class="plaque geant" data-cat="${rappel ? 'besoins' : 'messages'}">${App.visuel(sujet)}</div>
         <div class="nom">${e(App.libelle(sujet))}</div>
-        <div class="actions"><button class="bouton principal" id="a-ok">${rappel ? '✅ ' + e(t('cEstFait')) : '👍 ' + e(t('ok'))}</button></div>
+        <div class="actions"><button class="bouton principal enorme" id="a-ok">${icone('check')}${e(rappel ? t('cEstFait') : t('ok'))}</button></div>
       </div>`;
     annonce.hidden = false;
-    if (!dejaLus.has(sujet.id)) { dejaLus.add(sujet.id); App.parler(titre.replace(/^\S+ /, '') + '. ' + App.libelle(sujet)); }
+    if (!dejaLus.has(sujet.id)) { dejaLus.add(sujet.id); App.parler(titre + '. ' + App.libelle(sujet)); }
     annonce.querySelector('#a-ok').onclick = () => {
       if (rappel) App.agir({ action: 'statut', id: rappel.id, statut: 'fait', par: App.etat().nom || '' });
       else App.agir({ action: 'lu', id: msg.id });
@@ -140,14 +172,15 @@
     const fenetre = document.getElementById('confirmation');
     fenetre.innerHTML = `
       <div class="boite">
-        <div class="geant">${App.visuel(item)}</div>
+        <div class="plaque geant" data-cat="${e(categorie(item))}">${App.visuel(item)}</div>
         <div class="nom">${e(App.libelle(item))}</div>
-        <div class="titre-ok">✅ ${e(titre)}</div>
+        <div class="titre-ok"><span class="rond-ok">${icone('check')}</span>${e(titre)}</div>
         ${item.type === 'maintenant' ? `<div class="sous-titre">${e(t('quelquUnArrive'))}</div>` : ''}
         <div class="actions">
-          ${demandeId ? `<button class="bouton" id="c-annuler">↩️ ${e(t('annuler'))}</button>` : ''}
-          <button class="bouton principal" id="c-ok">👍 ${e(t('ok'))}</button>
+          ${demandeId ? `<button class="bouton secondaire" id="c-annuler">${icone('annuler')}${e(t('annuler'))}</button>` : ''}
+          <button class="bouton principal" id="c-ok">${e(t('ok'))}</button>
         </div>
+        <div class="minuterie"><span></span></div>
       </div>`;
     fenetre.hidden = false;
     const fermer = () => { fenetre.hidden = true; clearTimeout(minuterie); };
@@ -164,7 +197,7 @@
       const data = await App.preparerPhoto(fichier);
       const id = App.agir({ action: 'photoLibre', data });
       App.parler(t('photoEnvoyee'));
-      confirmer({ emoji: '📷', image: data, fr: 'Photo', en: 'Photo', type: 'envie' }, id, t('photoEnvoyee'));
+      confirmer({ emoji: '📷', image: data, fr: 'Photo', en: 'Photo', type: 'envie', cat: 'envies' }, id, t('photoEnvoyee'));
     } catch (err) { App.toast(t('photoTropLourde')); }
   }
 
@@ -216,6 +249,6 @@
     App.demarrer(cfg, 10);
   }
   if (config) lancer(config);
-  else ecranInstallation(ecran, lancer);
+  else { dessinerBarre(); ecranInstallation(ecran, lancer); }
   App.enregistrerServiceWorker();
 })();
