@@ -62,9 +62,11 @@ Tout est gratuit : GitHub Pages héberge les pages, Google Apps Script sert de s
 
 1. Sur ton iPhone, ouvre `https://<ton-pseudo>.github.io/maison-demandes/famille.html`.
 2. Colle l'**adresse `/exec`** et la **CLÉ**, puis touche **Valider**. Indique ton prénom.
-3. Dans **⚙️ Réglages**, deux boutons **Partager** envoient les liens (par WhatsApp, SMS…) :
+3. Dans **⚙️ Plus → Liens à partager**, il y a deux liens :
    - le **lien famille**, pour chaque membre de la famille ;
    - le **lien pour sa tablette / son téléphone**.
+
+   Pour chacun, le bouton **QR** affiche un QR code en grand. L'autre personne le vise avec l'appareil photo de son iPhone, touche le lien qui apparaît, et l'appli s'ouvre déjà connectée. Le bouton **Partager** envoie le même lien par WhatsApp, SMS…
 4. Mets ce lien famille (avec `?s=…&k=…`) dans l'onglet **Reglages**, ligne `LIEN_FAMILLE`. Toucher une notification ouvrira alors directement l'appli.
 
 ### Étape 4 : les notifications sur chaque iPhone
@@ -77,7 +79,7 @@ Tout est gratuit : GitHub Pages héberge les pages, Google Apps Script sert de s
 
 ### Étape 5 : installer l'appli sur son iPad et son téléphone
 
-1. Ouvre le **lien pour sa tablette** dans **Safari**.
+1. Ouvre le **lien pour sa tablette** dans **Safari**. Le plus simple : depuis ton iPhone, **QR** du lien pour sa tablette, et tu le scannes avec l'appareil photo de son iPad.
 2. Touche **Partager ⬆️ → Sur l'écran d'accueil**. L'icône verte « Home help » apparaît, et l'appli s'ouvre en plein écran comme une vraie appli.
 3. Fais pareil sur son téléphone.
 4. Optionnel, mais très utile : **Accès guidé**, dans Réglages → Accessibilité → Accès guidé. On triple-clique pour verrouiller l'iPad sur l'appli, et il ne peut plus en sortir par erreur.
@@ -144,7 +146,7 @@ Une fois les pages en ligne (étape 2), ouvre `…/famille.html?s=demo` ou `…/
 ## Tests (pour le développement)
 
 - `node tests/serveur.test.js` : teste `serveur/Code.gs` avec une imitation des services Google (`serveur/gas-mock.js`).
-- `node tests/navigateur.test.js` : parcours complet dans Microsoft Edge. Il demande `playwright-core`, via `npm i playwright-core`.
+- `node tests/navigateur.test.js` : parcours complet dans Microsoft Edge. Il demande `playwright-core`, via `npm i playwright-core`. Avec `npm i jsqr` en plus, il vérifie aussi le contenu des QR codes.
 
 ## Crédits
 

@@ -1,7 +1,7 @@
 // Garde l'appli dans l'appareil pour qu'elle s'ouvre même sans réseau.
 // Réseau d'abord (toujours la dernière version), copie locale si pas de réseau.
-const CACHE = 'maison-v4';
-const FICHIERS = ['index.html', 'famille.html', 'style.css', 'catalogue.js', 'commun.js', 'installation.js', 'lui.js', 'famille.js',
+const CACHE = 'maison-v5';
+const FICHIERS = ['index.html', 'famille.html', 'style.css', 'catalogue.js', 'commun.js', 'installation.js', 'lui.js', 'famille.js', 'qrcode.js',
   'icone-lui-180.png', 'icone-famille-180.png', 'serveur/Code.gs', 'serveur/gas-mock.js', 'polices/lexend.woff2'];
 
 self.addEventListener('install', (e) => {

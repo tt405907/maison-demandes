@@ -144,6 +144,41 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
   await fam.click('[data-onglet="demandes"]');
   await fam.screenshot({ path: sortie + '/famille-sombre.png' });
 
+  // --- Famille : QR codes d'invitation (lui / famille). Serveur fictif : les liens sont cachés en mode essai.
+  const faux = 'https://exemple.invalid/macros/s/AKfycbz0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTU/exec';
+  const inv = await ctx.newPage();
+  inv.on('pageerror', e => erreurs.push('qr : ' + e.message));
+  await inv.setViewportSize({ width: 390, height: 844 });
+  await inv.goto('http://localhost:8765/famille.html?s=' + encodeURIComponent(faux) + '&k=cle-test-42');
+  await inv.waitForSelector('[data-onglet="plus"]');
+  await inv.click('[data-onglet="plus"]');
+  let jsqr = null;
+  try { jsqr = require.resolve(process.env.JSQR || 'jsqr'); } catch (e) { console.log('  (jsqr absent : contenu des QR codes non vérifié)'); }
+  if (jsqr) await inv.addScriptTag({ path: jsqr });
+  for (const page of ['index.html', 'famille.html']) {
+    await inv.click(`[data-qr="${page}"]`);
+    await inv.waitForSelector('.boite-modale svg.qr');
+    await attendre(600); // fin de l'animation d'ouverture
+    await inv.screenshot({ path: sortie + '/famille-qr-' + page.replace('.html', '') + '.png' });
+    if (jsqr) {
+      const lu = await inv.evaluate(async () => {
+        const svg = document.querySelector('.boite-modale svg.qr');
+        const img = new Image();
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+        await img.decode();
+        const c = document.createElement('canvas');
+        c.width = c.height = 600;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0, 600, 600);
+        const r = jsQR(g.getImageData(0, 0, 600, 600).data, 600, 600);
+        return r && r.data;
+      });
+      const attendu = 'http://localhost:8765/' + page + '?s=' + encodeURIComponent(faux) + '&k=cle-test-42';
+      verifier(lu === attendu, 'famille : le QR code ' + page + ' contient le bon lien');
+    }
+    await inv.click('[data-fermer]');
+  }
+
   verifier(erreurs.length === 0, 'aucune erreur JavaScript' + (erreurs.length ? ' : ' + erreurs.join(' | ') : ''));
   await nav.close();
   serveur.close();

@@ -449,6 +449,7 @@ details.groupe:not([open]) > summary::after { transform: none; }
 .boite-modale .fermer .ic { width: 18px; height: 18px; }
 .boite-modale h2 { margin: 6px 0 18px; font-family: var(--police); font-size: 24px; letter-spacing: -0.02em; }
 body.bloque { overflow: hidden; }
+.boite-modale .qr { display: block; clear: both; width: min(320px, 100%); height: auto; margin: 4px auto 18px; border-radius: 14px; }
 @media (min-width: 700px) { .modale { align-items: center; } .boite-modale { border-radius: 30px; } }
 
 .formulaire { display: grid; gap: 14px; clear: both; }
