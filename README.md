@@ -88,6 +88,14 @@ Tout est gratuit : GitHub Pages héberge les pages, Google Apps Script sert de s
 
 ---
 
+## Afficher un calendrier Apple (rendez-vous)
+
+1. Sur l'iPhone qui tient l'agenda : **Calendrier → Calendriers → ⓘ** à côté du calendrier → active **Calendrier public** → **Partager le lien** (il commence par `webcal://`).
+2. Dans l'appli famille : **⚙️ Plus → Agenda**, colle le lien et touche **Enregistrer**.
+3. Son écran montre alors en grand les rendez-vous d'**aujourd'hui** et de **demain** (il touche une ligne pour l'entendre). L'écran famille montre les **8 prochains jours**.
+
+Le serveur relit le calendrier toutes les 10 minutes. Tout ce qui est dans ce calendrier devient visible : mieux vaut un calendrier dédié à ses rendez-vous. Le lien reste dans l'onglet **Reglages** (ligne `AGENDA`).
+
 ## Modifier les images, les produits, les messages et les rappels
 
 Le plus simple est de passer par **l'écran famille → ⚙️ Plus**. Touche une image pour :

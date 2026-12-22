@@ -152,4 +152,48 @@ test('résumé du soir et archivage', () => {
   assert.ok(!memoire.feuilles.Demandes.some(l => l[0] === 'a1'));
 });
 
+test('agenda : calendrier Apple (.ics) avec répétitions, journées entières, exceptions', () => {
+  const paris = (dans, h, mi) => { // date « murale » de Paris dans N jours, au format .ics local
+    const d = new Date(Date.now() + dans * 86400000);
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(d).map(x => [x.type, x.value]));
+    return p.year + p.month + p.day + (h == null ? '' : 'T' + String(h).padStart(2, '0') + String(mi || 0).padStart(2, '0') + '00');
+  };
+  const ics = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0',
+    'BEGIN:VEVENT', 'UID:kine', 'DTSTART;TZID=Europe/Paris:' + paris(-14, 10, 30), 'DTEND;TZID=Europe/Paris:' + paris(-14, 11, 15),
+    'RRULE:FREQ=DAILY', 'EXDATE;TZID=Europe/Paris:' + paris(2, 10, 30), 'SUMMARY:Kiné', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:kine', 'RECURRENCE-ID;TZID=Europe/Paris:' + paris(3, 10, 30), 'DTSTART;TZID=Europe/Paris:' + paris(3, 15, 0),
+    'DTEND;TZID=Europe/Paris:' + paris(3, 16, 0), 'SUMMARY:Kiné (déplacé)', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:anniv', 'DTSTART;VALUE=DATE:' + paris(1), 'DTEND;VALUE=DATE:' + paris(2), 'SUMMARY:Anniversaire de Marie', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:docteur', 'DTSTART;TZID=Europe/Paris:' + paris(0, 23, 0), 'DURATION:PT30M', 'SUMMARY:Docteur Martin\\, contrôle',
+    'LOCATION:Cabinet\\, 3 rue', '  des Lilas', 'END:VEVENT', // ligne repliée : l'espace de tête est retiré
+    'BEGIN:VEVENT', 'UID:annule', 'DTSTART;TZID=Europe/Paris:' + paris(1, 9, 0), 'STATUS:CANCELLED', 'SUMMARY:Annulé', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:loin', 'DTSTART;TZID=Europe/Paris:' + paris(20, 9, 0), 'SUMMARY:Trop loin', 'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n');
+  let telecharges = 0;
+  const g = creerGAS({ telecharger: (url) => { telecharges++; assert.ok(url.startsWith('https://p01-caldav')); return ics; } });
+  const s = () => g.executer(code);
+  s().installer();
+  const k = g.etat.props.CLE;
+  const a = (corps) => JSON.parse(s().doPost({ postData: { contents: JSON.stringify(Object.assign({ k }, corps)) } }).getContent());
+  assert.strictEqual(a({ action: 'etat' }).agenda.length, 0);
+  assert.strictEqual(a({ action: 'agenda', lien: 'javascript:alert(1)' }).ok, false);
+  const r = a({ action: 'agenda', lien: 'webcal://p01-caldav.icloud.com/published/2/abc' });
+  assert.strictEqual(r.agendaLien, true);
+  const titres = r.agenda.map(x => x.titre);
+  assert.ok(titres.includes('Anniversaire de Marie'));
+  assert.ok(titres.includes('Docteur Martin, contrôle'));
+  assert.strictEqual(r.agenda.find(x => x.titre.startsWith('Docteur')).lieu, 'Cabinet, 3 rue des Lilas');
+  assert.ok(r.agenda.find(x => x.titre.startsWith('Anniv')).journee);
+  assert.ok(!titres.includes('Annulé') && !titres.includes('Trop loin'));
+  const kines = r.agenda.filter(x => x.titre === 'Kiné');
+  assert.strictEqual(kines.length, 8 - 2); // 8 jours, moins l'exception et l'occurrence déplacée
+  assert.ok(titres.includes('Kiné (déplacé)'));
+  const heure = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(new Date(kines[0].debut));
+  assert.strictEqual(heure, '10:30');
+  a({ action: 'etat' });
+  assert.strictEqual(telecharges, 1, 'le calendrier est gardé en cache');
+});
+
 console.log(`\n${ok} tests réussis`);

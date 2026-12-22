@@ -32,6 +32,7 @@ const REGLAGES_DEFAUT = [
   ['ID_BONBONNE_COURSES', 'bonbonne-achat', 'Produit ajouté aux courses quand la réserve est basse'],
   ['STOCK_BONBONNES', 2, 'Bonbonnes pleines en réserve (mis à jour par l\'appli)'],
   ['SEUIL_BONBONNES', 1, 'En dessous ou égal à ce nombre, la bonbonne passe dans les courses'],
+  ['AGENDA', '', 'Lien public d\'un calendrier Apple (webcal://…) : ses rendez-vous s\'affichent dans l\'appli. Facultatif.'],
 ];
 
 const TYPES = ['maintenant', 'courses', 'envie', 'message'];
@@ -91,6 +92,7 @@ const ACTIONS = {
   supprimerRappel: p => supprimerRappel_(p.id),
   presence: p => presence_(p),
   stock: p => changerStock_(p),
+  agenda: p => reglerAgenda_(p.lien),
 };
 
 function traiter_(p) {
@@ -137,6 +139,8 @@ function etat_() {
       fr: r.fr, en: r.en, actif: r.actif === '' ? true : vrai_(r.actif),
     })).sort((a, b) => a.heure.localeCompare(b.heure)),
     famille: lireTable_('Famille').filter(f => f.prenom).map(f => ({ prenom: f.prenom, statut: f.statut, maj: iso_(f.maj) })),
+    agenda: agenda_(),
+    agendaLien: !!reglage_('AGENDA'),
   };
 }
 
@@ -480,6 +484,157 @@ function ecrireReglage_(cle, valeur) {
   if (r) modifier_('Reglages', r._ligne, { valeur: valeur });
   else ajouter_('Reglages', { cle: cle, valeur: valeur, explication: '' });
   cacheReglages_ = null;
+}
+
+// ---------------------------------------------------------------- Agenda (calendrier Apple partagé en public)
+// Dans Calendrier sur iPhone : Calendriers → (i) du calendrier → « Calendrier public » → partager le lien webcal://.
+// Le serveur lit ce fichier .ics (gardé 10 minutes en cache) et renvoie les rendez-vous des 8 prochains jours.
+
+function reglerAgenda_(lien) {
+  lien = texteCourt_(lien, 500);
+  if (lien && !/^(webcal|https):\/\/[^\s]+$/i.test(lien)) throw new Error('lien agenda');
+  ecrireReglage_('AGENDA', lien);
+  CacheService.getScriptCache().remove('agenda');
+}
+
+function agenda_() {
+  const lien = reglage_('AGENDA');
+  if (!lien) return [];
+  const cache = CacheService.getScriptCache();
+  const garde = cache.get('agenda');
+  if (garde) return JSON.parse(garde);
+  let liste = [];
+  try {
+    const r = UrlFetchApp.fetch(String(lien).replace(/^webcal:/i, 'https:'), { muteHttpExceptions: true, followRedirects: true });
+    if (r.getResponseCode() !== 200) return [];
+    const debut = minuitParis_(0), fin = minuitParis_(8);
+    liste = lireIcs_(r.getContentText(), debut, fin).slice(0, 40);
+  } catch (err) { console.error('agenda : ' + err); return []; }
+  cache.put('agenda', JSON.stringify(liste), 600);
+  return liste;
+}
+
+/** Rendez-vous du fichier .ics qui touchent [debut, fin[ (dates en ms), répétitions comprises, triés. */
+function lireIcs_(texte, debut, fin) {
+  const lignes = String(texte).replace(/\r\n/g, '\n').replace(/\n[ \t]/g, '').split('\n');
+  const evenements = [];
+  let ev = null;
+  lignes.forEach(l => {
+    if (l === 'BEGIN:VEVENT') { ev = {}; return; }
+    if (l === 'END:VEVENT') { if (ev) evenements.push(ev); ev = null; return; }
+    if (!ev) return;
+    const m = l.match(/^([A-Z-]+)((?:;[^:]*)?):(.*)$/);
+    if (!m) return;
+    const params = {};
+    m[2].split(';').filter(Boolean).forEach(p => { const kv = p.split('='); params[kv[0].toUpperCase()] = kv.slice(1).join('='); });
+    if (m[1] === 'EXDATE') { (ev.EXDATE = ev.EXDATE || []).push(...m[3].split(',').map(v => dateIcs_(v, params))); return; }
+    ev[m[1]] = { valeur: m[3], params };
+  });
+
+  const remplaces = {}; // occurrences modifiées une seule fois (RECURRENCE-ID)
+  evenements.filter(x => x['RECURRENCE-ID'] && x.UID).forEach(x => { remplaces[x.UID.valeur + '|' + dateIcs_(x['RECURRENCE-ID'].valeur, x['RECURRENCE-ID'].params).ms] = true; });
+
+  const sortie = [];
+  evenements.forEach(x => {
+    if (!x.DTSTART || (x.STATUS && x.STATUS.valeur === 'CANCELLED')) return;
+    const d = dateIcs_(x.DTSTART.valeur, x.DTSTART.params);
+    let duree = x.DTEND ? dateIcs_(x.DTEND.valeur, x.DTEND.params).ms - d.ms : dureeIcs_(x.DURATION && x.DURATION.valeur);
+    if (!(duree > 0)) duree = d.journee ? 86400000 : 3600000;
+    const exclues = (x.EXDATE || []).map(z => z.ms);
+    const uid = x.UID ? x.UID.valeur : '';
+    const departs = x.RRULE && !x['RECURRENCE-ID'] ? repetitions_(d, x.RRULE.valeur, debut - 31 * 86400000, fin) : [d.ms];
+    departs.forEach(ms => {
+      if (exclues.indexOf(ms) >= 0 || (x.RRULE && !x['RECURRENCE-ID'] && remplaces[uid + '|' + ms])) return;
+      if (ms >= fin || ms + duree <= debut) return;
+      sortie.push({
+        id: (uid || texteIcs_(x.SUMMARY)).slice(0, 60) + '@' + ms,
+        titre: texteCourt_(texteIcs_(x.SUMMARY), 80) || '…',
+        lieu: texteCourt_(texteIcs_(x.LOCATION), 80),
+        debut: new Date(ms).toISOString(), fin: new Date(ms + duree).toISOString(), journee: d.journee,
+      });
+    });
+  });
+  return sortie.sort((a, b) => a.debut.localeCompare(b.debut) || a.titre.localeCompare(b.titre));
+}
+
+const texteIcs_ = p => (p ? String(p.valeur).replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1').trim() : '');
+
+/** Date .ics → { ms, journee, mur: [a, mo, j, h, mi] (heure de Paris) }. Heures sans « Z » : heure de Paris. */
+function dateIcs_(v, params) {
+  const m = String(v).match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/);
+  if (!m) return { ms: NaN, journee: false, mur: [] };
+  const journee = !m[4] || (params && params.VALUE === 'DATE');
+  let mur = [Number(m[1]), Number(m[2]) - 1, Number(m[3]), journee ? 0 : Number(m[4]), journee ? 0 : Number(m[5])];
+  if (m[7]) {
+    const ms = Date.UTC(mur[0], mur[1], mur[2], mur[3], mur[4]);
+    return { ms, journee: false, mur: murParis_(ms) };
+  }
+  return { ms: parisVersMs_(mur), journee, mur };
+}
+
+function dureeIcs_(v) {
+  const m = String(v || '').match(/^P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?/);
+  if (!m) return 0;
+  return ((Number(m[1] || 0) * 7 + Number(m[2] || 0)) * 24 * 60 + Number(m[3] || 0) * 60 + Number(m[4] || 0)) * 60000;
+}
+
+/** Débuts (ms) d'un rendez-vous répété, jusqu'à « fin ». Gère FREQ, INTERVAL, COUNT, UNTIL et BYDAY (hebdomadaire). */
+function repetitions_(d, regle, depuis, fin) {
+  const r = {};
+  regle.split(';').forEach(p => { const kv = p.split('='); r[kv[0].toUpperCase()] = kv[1]; });
+  const pas = Math.max(1, Number(r.INTERVAL) || 1);
+  const jusqua = r.UNTIL ? dateIcs_(r.UNTIL, {}).ms + (r.UNTIL.length === 8 ? 86400000 - 1 : 0) : Infinity;
+  const max = Number(r.COUNT) || Infinity;
+  const CODES = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+  const jours = r.BYDAY && r.FREQ === 'WEEKLY' ? r.BYDAY.split(',').map(j => CODES.indexOf(j.replace(/^[+-]?\d+/, ''))).filter(j => j >= 0) : null;
+  const [a, mo, j, h, mi] = d.mur;
+  const sortie = [];
+  let n = 0;
+  for (let i = 0; i < 40000 && sortie.length < 400; i++) {
+    let candidats;
+    if (r.FREQ === 'DAILY') candidats = [[a, mo, j + i * pas]];
+    else if (r.FREQ === 'WEEKLY') {
+      const lundi = j - ((new Date(Date.UTC(a, mo, j)).getUTCDay() + 6) % 7) + i * 7 * pas;
+      candidats = (jours || [new Date(Date.UTC(a, mo, j)).getUTCDay()]).map(js => [a, mo, lundi + (js + 6) % 7]).sort((x, y) => x[2] - y[2]);
+    } else if (r.FREQ === 'MONTHLY') candidats = [[a, mo + i * pas, j]];
+    else if (r.FREQ === 'YEARLY') candidats = [[a + i * pas, mo, j]];
+    else return [d.ms];
+    let fini = false;
+    candidats.forEach(c => {
+      const date = new Date(Date.UTC(c[0], c[1], c[2]));
+      if ((r.FREQ === 'MONTHLY' || r.FREQ === 'YEARLY') && date.getUTCDate() !== j) return; // pas de 31 février
+      const ms = d.journee ? parisVersMs_([date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 0, 0])
+                           : parisVersMs_([date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), h, mi]);
+      if (ms < d.ms) return;
+      if (ms > jusqua || n >= max || ms >= fin) { fini = true; return; }
+      n++;
+      if (ms >= depuis) sortie.push(ms); // les vieilles occurrences comptent pour COUNT mais ne sont pas gardées
+    });
+    if (fini) break;
+  }
+  return sortie;
+}
+
+/** Heure de Paris (année, mois 0-11, jour, h, min) → ms, changements d'heure compris. */
+function parisVersMs_(mur) {
+  const voulu = Date.UTC(mur[0], mur[1], mur[2], mur[3], mur[4]);
+  let ms = voulu;
+  for (let i = 0; i < 3; i++) {
+    const vu = murParis_(ms);
+    ms += voulu - Date.UTC(vu[0], vu[1], vu[2], vu[3], vu[4]);
+  }
+  return ms;
+}
+
+function murParis_(ms) {
+  const s = Utilities.formatDate(new Date(ms), FUSEAU, 'yyyy-MM-dd HH:mm').split(/[- :]/).map(Number);
+  return [s[0], s[1] - 1, s[2], s[3], s[4]];
+}
+
+/** Minuit (heure de Paris) dans « dans » jours, en ms. */
+function minuitParis_(dans) {
+  const m = murParis_(Date.now());
+  return parisVersMs_([m[0], m[1], m[2] + dans, 0, 0]);
 }
 
 // ---------------------------------------------------------------- Petits outils

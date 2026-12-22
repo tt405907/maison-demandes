@@ -79,7 +79,22 @@
       }) },
       LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
       ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (s) => ({ setMimeType() { return this; }, getContent: () => s }) },
-      UrlFetchApp: { fetch: (url, o) => { notifications.push(JSON.parse(o.payload)); return { getResponseCode: () => 200 }; } },
+      UrlFetchApp: { fetch: (url, o) => {
+        if (/^https:\/\/ntfy\.sh\//.test(url)) { notifications.push(JSON.parse(o.payload)); return { getResponseCode: () => 200 }; }
+        // Autres adresses (agenda .ics) : options.telecharger(url) → texte, sinon requête synchrone du navigateur.
+        let texte = null, code = 200;
+        if (options.telecharger) texte = options.telecharger(url);
+        else if (typeof XMLHttpRequest !== 'undefined') {
+          try { const x = new XMLHttpRequest(); x.open('GET', url, false); x.send(); code = x.status; texte = x.responseText; } catch (e) { code = 0; }
+        }
+        if (texte == null && code === 200) code = 404;
+        return { getResponseCode: () => code, getContentText: () => texte || '' };
+      } },
+      CacheService: { getScriptCache: () => ({
+        get: (k) => { const c = (etat.cache || {})[k]; return c && c.fin > Date.now() ? c.v : null; },
+        put: (k, v, s) => { etat.cache = etat.cache || {}; etat.cache[k] = { v, fin: Date.now() + s * 1000 }; },
+        remove: (k) => { if (etat.cache) delete etat.cache[k]; },
+      }) },
       ScriptApp: { getProjectTriggers: () => [], deleteTrigger() {}, newTrigger: () => constructeur },
       Utilities: { formatDate },
       Logger: { log: (m) => options.journal && options.journal(m) },

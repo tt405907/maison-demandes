@@ -98,6 +98,17 @@ const TEXTES = {
     qrEnsuite: 'Ensuite, dans Safari : Partager ⬆️ → Sur l\'écran d\'accueil.',
     qrAttention: 'Ce code donne accès à l\'appli : ne le montre qu\'à la famille.',
     qrAffiche: 'Affiche A4 à imprimer',
+    aujourdhui: 'Aujourd\'hui',
+    demain: 'Demain',
+    toute: 'Toute la journée',
+    agenda: 'Agenda',
+    agendaSemaine: 'Agenda des 8 jours',
+    agendaVide: 'Rien de prévu cette semaine.',
+    agendaAide: 'Sur l\'iPhone : Calendrier → Calendriers → ⓘ à côté du calendrier → « Calendrier public » → Partager le lien. Colle ce lien ici : ses rendez-vous s\'affichent sur son écran et ici.',
+    agendaLien: 'Lien du calendrier (webcal://…)',
+    agendaChanger: 'Changer le calendrier',
+    agendaRetirer: 'Ne plus afficher',
+    agendaRelie: 'Calendrier relié · {n} rendez-vous',
     installation: 'Installation',
     installAide: 'Colle l\'adresse du serveur Google et la clé (voir le guide README).',
     adresseServeur: 'Adresse du serveur (https://script.google.com/…/exec)',
@@ -216,6 +227,17 @@ const TEXTES = {
     qrEnsuite: 'Then, in Safari: Share ⬆️ → Add to Home Screen.',
     qrAttention: 'This code gives access to the app: only show it to family.',
     qrAffiche: 'A4 poster to print',
+    aujourdhui: 'Today',
+    demain: 'Tomorrow',
+    toute: 'All day',
+    agenda: 'Calendar',
+    agendaSemaine: 'Next 8 days',
+    agendaVide: 'Nothing planned this week.',
+    agendaAide: 'On iPhone: Calendar → Calendars → ⓘ next to the calendar → "Public Calendar" → Share Link. Paste the link here: the appointments show on his screen and here.',
+    agendaLien: 'Calendar link (webcal://…)',
+    agendaChanger: 'Change calendar',
+    agendaRetirer: 'Stop showing',
+    agendaRelie: 'Calendar linked · {n} appointments',
     installation: 'Setup',
     installAide: 'Paste the Google server address and the key (see the README guide).',
     adresseServeur: 'Server address (https://script.google.com/…/exec)',
@@ -323,7 +345,7 @@ const App = (() => {
 
   // ---- Échanges avec le serveur ----
   let config = null;
-  let etat = { nom: '', catalogue: [], demandes: [], messages: [], rappels: [], famille: [], stock: 0, topic: '' };
+  let etat = { nom: '', catalogue: [], demandes: [], messages: [], rappels: [], famille: [], stock: 0, topic: '', agenda: [], agendaLien: false };
   const ecouteurs = [];
 
   async function appel(corps) {
@@ -362,6 +384,9 @@ const App = (() => {
     } else if (a.action === 'presence') {
       const f = etat.famille.find(x => x.prenom.toLowerCase() === a.prenom.toLowerCase());
       if (f) { f.statut = a.statut; f.maj = a.date; } else etat.famille.push({ prenom: a.prenom, statut: a.statut, maj: a.date });
+    } else if (a.action === 'agenda') {
+      etat.agendaLien = !!a.lien;
+      if (!a.lien) etat.agenda = [];
     } else if (a.action === 'stock') {
       etat.stock = Math.max(0, a.valeur !== undefined ? a.valeur : etat.stock + (a.delta || 0));
     } else if (a.action === 'catalogue') {
@@ -397,7 +422,7 @@ const App = (() => {
         let j;
         try { j = await appel(file[0]); }
         catch (e) {
-          if (/cle|action|type|heure|photo/.test(e.message)) { ecrireLocal(CLE_FILE, fileAttente().slice(1)); file = fileAttente(); continue; } // refusée : on l'oublie
+          if (/cle|action|type|heure|photo|agenda/.test(e.message)) { ecrireLocal(CLE_FILE, fileAttente().slice(1)); file = fileAttente(); continue; } // refusée : on l'oublie
           notifier(t('pasDeReseau'));
           return false;
         }
@@ -413,7 +438,7 @@ const App = (() => {
 
   function recevoir(j) {
     etat = {
-      nom: j.nom || '', topic: j.topic || '', stock: j.stock || 0,
+      nom: j.nom || '', topic: j.topic || '', stock: j.stock || 0, agenda: j.agenda || [], agendaLien: !!j.agendaLien,
       catalogue: j.catalogue || [], demandes: j.demandes || [], messages: j.messages || [], rappels: j.rappels || [], famille: j.famille || [],
     };
     fileAttente().forEach(appliquerLocal);
@@ -539,6 +564,39 @@ const App = (() => {
     return t('depuisH', { n: Math.round(min / 60) });
   }
 
+  // ---- Agenda : jour (« Aujourd'hui », « Demain », « Jeudi 24 »), heure, et un dessin deviné d'après le titre ----
+  const cleJour = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(d);
+  function jourRdv(iso) {
+    const j = cleJour(new Date(iso));
+    if (j === cleJour(new Date())) return t('aujourdhui');
+    if (j === cleJour(new Date(Date.now() + 86400000))) return t('demain');
+    const s = new Intl.DateTimeFormat(langue === 'en' ? 'en-GB' : 'fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(iso));
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  const heureRdv = (r) => r.journee ? t('toute')
+    : new Intl.DateTimeFormat(langue === 'en' ? 'en-GB' : 'fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(new Date(r.debut));
+  // Un rendez-vous sur plusieurs jours (ou commencé hier) compte pour chaque jour qu'il touche, à partir d'aujourd'hui.
+  function joursRdv(agenda) {
+    const jours = {};
+    const aujourdhui = cleJour(new Date());
+    agenda.forEach(r => {
+      const dernier = cleJour(new Date(new Date(r.fin).getTime() - 1));
+      let ms = new Date(r.debut).getTime();
+      for (let n = 0, j = cleJour(new Date(ms)); j <= dernier && n < 10; n++, ms += 86400000, j = cleJour(new Date(ms))) {
+        if (j >= aujourdhui && !(jours[j] || []).includes(r)) (jours[j] = jours[j] || []).push(r);
+      }
+    });
+    return Object.keys(jours).sort().map(j => ({ cle: j, rdv: jours[j], titre: jourRdv(j + 'T12:00:00') }));
+  }
+  const EMOJIS_RDV = [
+    [/m[ée]decin|docteur|doctor|\bdr\b|gp\b|consult/i, '🩺'], [/kin[ée]|physio|r[ée][ée]duc/i, '💪'], [/dentist/i, '🦷'],
+    [/h[ôo]pital|hospital|clinique|clinic|irm|mri|scanner|radio|prise de sang|blood/i, '🏥'], [/infirmi|nurse/i, '💉'],
+    [/orthophon|speech/i, '🗣️'], [/pharmac/i, '💊'], [/ophtalm|optic|lunettes|eye/i, '👓'], [/coiff|hair/i, '💇'],
+    [/anniv|birthday/i, '🎂'], [/no[ëe]l|christmas/i, '🎄'], [/repas|d[îi]ner|d[ée]jeuner|lunch|dinner|restaurant/i, '🍽️'],
+    [/visite|visit|vient|coming/i, '👋'], [/promenade|walk|balade/i, '🚶'], [/courses|shopping/i, '🛒'], [/taxi|ambulance|transport/i, '🚕'],
+  ];
+  const emojiRdv = (titre) => (EMOJIS_RDV.find(([re]) => re.test(titre)) || [null, '📅'])[1];
+
   function echapper(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[c]));
   }
@@ -552,7 +610,7 @@ const App = (() => {
     lireConfig, enregistrerConfig, estDemo, lienPartage, config: () => config,
     demarrer, rafraichir, agir, surChangement, etat: () => etat, nouvelId,
     srcImage, visuel, preparerPhoto, envoyerPhoto,
-    parler, voixActive, basculerVoix, toast, depuis, echapper, lireLocal, ecrireLocal, enregistrerServiceWorker,
+    parler, voixActive, basculerVoix, toast, depuis, echapper, jourRdv, heureRdv, joursRdv, emojiRdv, lireLocal, ecrireLocal, enregistrerServiceWorker,
   };
 })();
 

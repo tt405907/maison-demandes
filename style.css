@@ -159,6 +159,29 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
 }
 .statut.vu .etat { background: rgba(90, 210, 140, 0.16); color: #86e3ae; }
 .statut .etat .ic { stroke-width: 3; }
+/* Agenda (calendrier Apple) : aujourd'hui et demain, en grand. */
+.agenda-lui { display: grid; gap: 14px; margin-top: 16px; padding: 18px; border-radius: 28px; }
+.jour-agenda { display: grid; gap: 8px; }
+.jour-agenda h2 { margin: 0 4px; font-size: calc(20px * var(--echelle, 1)); color: var(--encre-2); font-weight: 600; }
+.rdv {
+  display: flex; align-items: center; gap: 16px; width: 100%; padding: 10px 16px 10px 10px; border: 0; border-radius: 20px;
+  background: var(--surface); color: var(--encre); text-align: left; font: inherit; box-shadow: var(--ombre-legere);
+}
+.rdv-heure {
+  flex: none; min-width: calc(92px * var(--echelle, 1)); padding: 10px 12px; border-radius: 14px; background: var(--bleu-doux); color: var(--bleu);
+  font-size: calc(22px * var(--echelle, 1)); font-weight: 700; text-align: center; font-variant-numeric: tabular-nums;
+}
+.rdv-heure.journee { font-size: calc(15px * var(--echelle, 1)); }
+.rdv-emoji { flex: none; font-size: calc(36px * var(--echelle, 1)); line-height: 1; }
+.rdv-titre { min-width: 0; display: flex; flex-direction: column; font-size: calc(clamp(20px, 2.4vw, 26px) * var(--echelle, 1)); font-weight: 600; line-height: 1.2; }
+.rdv-titre small { font-size: 0.68em; font-weight: 400; color: var(--encre-2); }
+.rdv.passe { opacity: 0.45; }
+.ligne .heure-rdv { flex: none; min-width: 58px; font-weight: 700; color: var(--bleu); font-variant-numeric: tabular-nums; }
+.jour-famille { margin: 14px 0 2px; font-size: 13px; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; color: var(--encre-2); }
+.jour-famille:first-child { margin-top: 6px; }
+.champ-agenda { display: grid; gap: 10px; padding: 0 0 16px; }
+.champ-agenda input { width: 100%; min-height: 46px; padding: 0 14px; border: 1px solid var(--trait); border-radius: 12px; background: var(--surface-2); color: var(--encre); font: inherit; font-size: 15px; }
+
 .point { width: 10px; height: 10px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 0 currentColor; animation: pulse 1.6s ease-out infinite; }
 
 .grille {

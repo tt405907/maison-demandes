@@ -53,6 +53,23 @@
       </div>`).join('')}</div>`;
   }
 
+  // Ses rendez-vous d'aujourd'hui et de demain (calendrier Apple), touchés = lus à voix haute.
+  function bandeauAgenda(etat) {
+    const jours = App.joursRdv(etat.agenda || []).slice(0, 2)
+      .filter(j => j.titre === t('aujourdhui') || j.titre === t('demain'));
+    if (!jours.length) return '';
+    return `<section class="agenda-lui verre">${jours.map(j => `
+      <div class="jour-agenda"><h2>${e(j.titre)}</h2>${j.rdv.slice(0, 4).map(r => {
+        const heure = App.heureRdv(r);
+        const passe = !r.journee && new Date(r.fin) < new Date();
+        return `<button class="rdv${passe ? ' passe' : ''}" data-dire="${e(j.titre + '. ' + (r.journee ? '' : heure + '. ') + r.titre)}">
+          <span class="rdv-heure${r.journee ? ' journee' : ''}">${e(heure)}</span>
+          <span class="rdv-emoji">${App.emojiRdv(r.titre)}</span>
+          <span class="rdv-titre">${e(r.titre)}${r.lieu ? `<small>${e(r.lieu)}</small>` : ''}</span>
+        </button>`;
+      }).join('')}</div>`).join('')}</section>`;
+  }
+
   function enTete(titre, droite) {
     return `<div class="navigation verre">
       <button class="bouton retour" data-page="${page === 'liste' ? 'courses' : 'accueil'}">${icone('retour')}${e(t('retour'))}</button>
@@ -72,7 +89,7 @@
       const nbCourses = ouvertes(etat, 'courses').length;
       const nbPlusTard = ouvertes(etat, 'envie').length;
       const sous = n => n ? t('surLaListe', { n }) : t('rienSurLaListe');
-      ecran.innerHTML = bandeauPresence(etat) + bandeauStatuts(etat) + `
+      ecran.innerHTML = bandeauPresence(etat) + bandeauStatuts(etat) + bandeauAgenda(etat) + `
         <h2 class="titre-section">${e(t('deQuoiBesoin'))}</h2>
         <div class="grille">${cat.filter(i => i.type === 'maintenant').map(i => tuile(i, `data-maintenant="${e(i.id)}"`)).join('')}</div>
         <div class="grille larges">
@@ -211,6 +228,7 @@
     const etat = App.etat();
 
     if (b.dataset.page) { page = b.dataset.page; afficher(etat); window.scrollTo(0, 0); return; }
+    if (b.dataset.dire) { App.parler(b.dataset.dire); return; }
 
     if (b.dataset.maintenant) {
       const item = etat.catalogue.find(i => i.id === b.dataset.maintenant);

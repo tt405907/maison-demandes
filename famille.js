@@ -49,7 +49,12 @@
     if (!prenom) { onglets.innerHTML = ''; return demanderPrenom(); }
     dessinerOnglets(etat);
     const rendu = { demandes: ongletDemandes, courses: ongletCourses, messages: ongletMessages, plus: ongletPlus }[onglet] || ongletDemandes;
+    // Le rafraîchissement automatique ne doit pas effacer un lien d'agenda en cours de saisie.
+    const saisie = ecran.querySelector('#lien-agenda');
+    const enCours = saisie && { valeur: saisie.value, focus: document.activeElement === saisie };
     ecran.innerHTML = rendu(etat);
+    const nouvelle = ecran.querySelector('#lien-agenda');
+    if (enCours && nouvelle) { nouvelle.value = enCours.valeur; if (enCours.focus) nouvelle.focus(); }
     if (!modale.hidden && modale.dataset.rafraichir) rafraichirModale();
   }
 
@@ -101,6 +106,7 @@
           (d.statut === 'nouveau' ? bouton(d.id, 'vu', t('jArrive'), true) : '') + bouton(d.id, 'fait', t('fait')))).join('')
         : vide(t('rienMaintenant')))}
       ${rappels.length ? groupe(t('rappelsDuJour'), rappels.map(d => ligne(d, d.statut === 'nouveau' ? bouton(d.id, 'fait', t('fait')) : '')).join('')) : ''}
+      ${etat.agendaLien ? groupe(t('agendaSemaine'), listeAgenda(etat)) : ''}
       ${groupe(t('plusTard'), envies.length ? envies.map(d => ligne(d,
           (d.statut === 'nouveau' ? bouton(d.id, 'vu', t('cestNote'), true) : '') + bouton(d.id, 'fait', t('fait')))).join('')
         : vide(t('listeVide')), envies.length || '')}
@@ -110,6 +116,16 @@
           <div class="texte"><strong>${e(App.libelle(d))}</strong>
           <small>${e(App.depuis(d.maj || d.date))} · ${e(t('statuts')[d.statut])}${d.par ? ' · ' + e(d.par) : ''}</small></div></div>`).join('') || vide(t('listeVide'))}</div>
       </details>`;
+  }
+
+  // Ce qu'il voit aussi sur son écran (aujourd'hui et demain), ici sur 8 jours.
+  function listeAgenda(etat) {
+    const jours = App.joursRdv(etat.agenda);
+    if (!jours.length) return vide(t('agendaVide'));
+    return jours.map(j => `<h3 class="jour-famille">${e(j.titre)}</h3>` + j.rdv.map(r => `<div class="ligne compacte${!r.journee && new Date(r.fin) < new Date() ? ' passee' : ''}">
+        <span class="mini">${App.emojiRdv(r.titre)}</span>
+        <div class="texte"><strong>${e(r.titre)}</strong><small>${e(App.heureRdv(r))}${r.lieu ? ' · ' + e(r.lieu) : ''}</small></div>
+      </div>`).join('')).join('');
   }
 
   function ongletCourses(etat) {
@@ -180,6 +196,12 @@
       </section>
       ${groupe(t('alertes'), `<p class="aide dans-carte">${e(t('alertesAide'))}</p>
         <div class="copie"><code>${e(etat.topic)}</code><button class="bouton petit" data-copier="${e(etat.topic)}">${icone('copier')}${e(t('copier'))}</button></div>`)}
+      ${groupe(t('agenda'), etat.agendaLien
+        ? `<div class="ligne compacte"><span class="mini">📅</span><div class="texte"><strong>${e(t('agendaSemaine'))}</strong><small>${e(t('agendaRelie', { n: etat.agenda.length }))}</small></div>
+            <div class="boutons"><button class="bouton petit" data-action="agenda-retirer">${e(t('agendaRetirer'))}</button></div></div>`
+        : `<p class="aide dans-carte">${e(t('agendaAide'))}</p>
+          <div class="champ-agenda"><input id="lien-agenda" type="url" inputmode="url" autocomplete="off" placeholder="${e(t('agendaLien'))}">
+            <button class="bouton principal" data-action="agenda-enregistrer">${e(t('enregistrer'))}</button></div>`)}
       ${liens ? groupe(t('liens'), liens) : ''}
       ${groupe(t('reglages'), `<button class="ligne ligne-bouton" data-action="prenom">
           <span class="mini">${icone('personne')}</span><span class="texte"><strong>${e(prenom)}</strong><small>${e(t('jeSuis'))}</small></span>${icone('crayon', 'discret')}</button>`)}
@@ -222,7 +244,7 @@
     const pourLui = page === 'index.html';
     const etat = App.etat();
     const affiche = App.lienPartage('affiche.html', config) + '&p=' + (pourLui ? 'lui' : 'famille')
-      + '&n=' + encodeURIComponent(etat.nom || '') + '&c=' + encodeURIComponent(etat.topic || '');
+      + '&n=' + encodeURIComponent(etat.nom || '');
     ouvrirModale(`<h2>${e(t(pourLui ? 'qrLui' : 'qrFamille'))}</h2>
       ${svgQr(App.lienPartage(page, config))}
       <p class="aide">${e(t('qrAide'))}</p>
@@ -407,6 +429,12 @@
     if (d.action === 'nouvelle-image') return editerImage(null);
     if (d.action === 'nouveau-rappel') return editerRappel(null);
     if (d.action === 'prenom') return demanderPrenom();
+    if (d.action === 'agenda-enregistrer') {
+      const lien = ecran.querySelector('#lien-agenda').value.trim();
+      if (lien) App.agir({ action: 'agenda', lien });
+      return;
+    }
+    if (d.action === 'agenda-retirer') return App.agir({ action: 'agenda', lien: '' });
     if (d.action === 'ajouter-courses') {
       return ouvrirModale(`<h2>${e(t('ajouterCourses'))}</h2><div class="grille-petite" id="grille-courses">${tuilesCourses(etat)}</div>`, true);
     }

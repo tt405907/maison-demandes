@@ -144,6 +144,30 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
   await fam.click('[data-onglet="demandes"]');
   await fam.screenshot({ path: sortie + '/famille-sombre.png' });
 
+  // --- Agenda : un calendrier Apple public (faux iCloud servi par le test), vu par la famille et par lui
+  const jourIcs = (dans) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date(Date.now() + dans * 86400000)).replace(/-/g, '');
+  const ics = ['BEGIN:VCALENDAR',
+    'BEGIN:VEVENT', 'UID:k', 'DTSTART;TZID=Europe/Paris:' + jourIcs(0) + 'T235500', 'DURATION:PT4M', 'SUMMARY:Kiné', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:a', 'DTSTART;VALUE=DATE:' + jourIcs(1), 'SUMMARY:Anniversaire de Marie', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:d', 'DTSTART;TZID=Europe/Paris:' + jourIcs(3) + 'T143000', 'DURATION:PT30M', 'SUMMARY:Docteur Martin', 'LOCATION:Cabinet médical', 'END:VEVENT',
+    'END:VCALENDAR'].join('\r\n');
+  await ctx.route('https://p01-caldav.icloud.com/**', r => r.fulfill({ status: 200, body: ics, headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'text/calendar' } }));
+  await fam.click('[data-onglet="plus"]');
+  await fam.fill('#lien-agenda', 'webcal://p01-caldav.icloud.com/published/2/essai');
+  await fam.click('[data-action="agenda-enregistrer"]');
+  await attendre(800);
+  await fam.click('[data-onglet="demandes"]');
+  await attendre(300);
+  const texteFam = await fam.textContent('#ecran');
+  verifier(texteFam.includes('Kiné') && texteFam.includes('Docteur Martin') && texteFam.includes('Cabinet médical'), 'famille : agenda des 8 jours affiché');
+  await fam.screenshot({ path: sortie + '/famille-agenda.png', fullPage: true });
+  await lui.reload();
+  await lui.waitForSelector('.agenda-lui');
+  const texteLui = await lui.textContent('.agenda-lui');
+  verifier(texteLui.includes('Today') && texteLui.includes('Kiné') && texteLui.includes('Tomorrow') && texteLui.includes('Anniversaire'), 'lui : aujourd\'hui et demain affichés');
+  verifier(!texteLui.includes('Docteur'), 'lui : pas les jours suivants');
+  await lui.screenshot({ path: sortie + '/lui-agenda.png' });
+
   // --- Famille : QR codes d'invitation (lui / famille). Serveur fictif : les liens sont cachés en mode essai.
   const faux = 'https://exemple.invalid/macros/s/AKfycbz0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTU/exec';
   const inv = await ctx.newPage();
