@@ -218,25 +218,17 @@
   modale.addEventListener('click', (ev) => { if (ev.target === modale || ev.target.closest('[data-fermer]')) fermerModale(); });
 
   // QR code d'invitation : il contient le lien complet (adresse du serveur + clé), comme le bouton Partager.
-  // Toujours noir sur blanc, même en mode sombre : les appareils photo lisent mal un code inversé.
-  function svgQr(texte) {
-    const qr = qrcode(0, 'M');
-    qr.addData(texte);
-    qr.make();
-    const n = qr.getModuleCount(), marge = 4;
-    let d = '';
-    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c + marge} ${r + marge}h1v1h-1z`;
-    return `<svg class="qr" viewBox="0 0 ${n + 2 * marge} ${n + 2 * marge}" shape-rendering="crispEdges" role="img" aria-label="QR code">
-      <rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
-  }
-
   function montrerQr(page) {
     const pourLui = page === 'index.html';
+    const etat = App.etat();
+    const affiche = App.lienPartage('affiche.html', config) + '&p=' + (pourLui ? 'lui' : 'famille')
+      + '&n=' + encodeURIComponent(etat.nom || '') + '&c=' + encodeURIComponent(etat.topic || '');
     ouvrirModale(`<h2>${e(t(pourLui ? 'qrLui' : 'qrFamille'))}</h2>
       ${svgQr(App.lienPartage(page, config))}
       <p class="aide">${e(t('qrAide'))}</p>
       <p class="aide">${e(t('qrEnsuite'))}</p>
-      <p class="aide">${e(t('qrAttention'))}</p>`);
+      <p class="aide">${e(t('qrAttention'))}</p>
+      <a class="bouton principal lien-affiche" href="${e(affiche)}" target="_blank" rel="noopener">${icone('image')}${e(t('qrAffiche'))}</a>`);
   }
 
   // Ajout aux courses depuis l'écran famille : la liste se met à jour pendant que la fenêtre est ouverte.

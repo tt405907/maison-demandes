@@ -67,6 +67,8 @@ Tout est gratuit : GitHub Pages héberge les pages, Google Apps Script sert de s
    - le **lien pour sa tablette / son téléphone**.
 
    Pour chacun, le bouton **QR** affiche un QR code en grand. L'autre personne le vise avec l'appareil photo de son iPhone, touche le lien qui apparaît, et l'appli s'ouvre déjà connectée. Le bouton **Partager** envoie le même lien par WhatsApp, SMS…
+
+   Sous le QR code, **Affiche A4 à imprimer** ouvre une affiche prête à encadrer : en anglais (vert) pour lui, en français (bleu) pour la famille, avec le canal ntfy. Touche le bas de l'affiche pour écrire un petit mot, puis **Imprimer** (A4, échelle 100 %). Attention : si tu changes la clé (`changerCle`), les affiches déjà imprimées ne marchent plus.
 4. Mets ce lien famille (avec `?s=…&k=…`) dans l'onglet **Reglages**, ligne `LIEN_FAMILLE`. Toucher une notification ouvrira alors directement l'appli.
 
 ### Étape 4 : les notifications sur chaque iPhone

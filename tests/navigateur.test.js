@@ -176,6 +176,29 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
       const attendu = 'http://localhost:8765/' + page + '?s=' + encodeURIComponent(faux) + '&k=cle-test-42';
       verifier(lu === attendu, 'famille : le QR code ' + page + ' contient le bon lien');
     }
+    // Affiche A4 ouverte depuis la fenêtre : même lien dans son QR code
+    const [aff] = await Promise.all([ctx.waitForEvent('page'), inv.click('.lien-affiche')]);
+    aff.on('pageerror', e => erreurs.push('affiche : ' + e.message));
+    await aff.waitForSelector('.feuille svg.qr');
+    await attendre(300);
+    await aff.screenshot({ path: sortie + '/affiche-' + page.replace('.html', '') + '.png', fullPage: true });
+    if (jsqr) {
+      await aff.addScriptTag({ path: jsqr });
+      const lu = await aff.evaluate(async () => {
+        const svg = document.querySelector('.feuille svg.qr');
+        const img = new Image();
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+        await img.decode();
+        const c = document.createElement('canvas');
+        c.width = c.height = 600;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0, 600, 600);
+        const r = jsQR(g.getImageData(0, 0, 600, 600).data, 600, 600);
+        return r && r.data;
+      });
+      verifier(lu === 'http://localhost:8765/' + page + '?s=' + encodeURIComponent(faux) + '&k=cle-test-42', 'affiche A4 ' + page + ' : bon lien dans le QR code');
+    }
+    await aff.close();
     await inv.click('[data-fermer]');
   }
 
