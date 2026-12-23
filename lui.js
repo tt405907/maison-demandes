@@ -54,6 +54,7 @@
         <span class="mini" data-cat="${e(categorie(d))}">${App.visuel(d)}</span>
         <span class="quoi">${e(App.libelle(d))}</span>
         <strong class="etat">${d.statut === 'vu' ? icone('check') : '<span class="point"></span>'}${e(texteStatut(d))}</strong>
+        <button class="annuler-statut" data-annuler="${e(d.id)}" aria-label="${e(t('annuler'))}">${icone('fermer')}${e(t('annuler'))}</button>
       </div>`).join('')}</div>`;
   }
 
@@ -270,6 +271,11 @@
     if (b.dataset.page) { page = b.dataset.page; afficher(etat); window.scrollTo(0, 0); return; }
     if (b.dataset.dire) { App.parler(b.dataset.dire); return; }
 
+    if (b.dataset.annuler) {
+      App.agir({ action: 'statut', id: b.dataset.annuler, statut: 'annule' });
+      App.parler(t('annule'));
+      return;
+    }
     if ('source' in b.dataset) { sourceAgenda = b.dataset.source || null; afficher(etat); return; }
     if (b.dataset.action === 'coller') {
       const champ = ecran.querySelector('#lien-agenda-lui');
@@ -295,8 +301,8 @@
 
     if (b.dataset.maintenant) {
       const item = etat.catalogue.find(i => i.id === b.dataset.maintenant);
-      // Déjà demandé il y a moins de 10 minutes : on ne renvoie pas, on montre où ça en est.
-      const deja = ouvertes(etat, 'maintenant').find(d => d.element === item.id && recent(d.date, 1 / 6));
+      // Déjà demandé et pas encore fait (tuile rouge) : on ne renvoie pas, on montre où ça en est, avec « Annuler ».
+      const deja = ouvertes(etat, 'maintenant').find(d => d.element === item.id);
       if (deja) { App.parler(App.libelle(item) + '. ' + texteStatut(deja)); confirmer(item, deja.id, texteStatut(deja)); return; }
       const id = App.agir({ action: 'demande', element: item.id });
       App.parler(App.libelle(item) + '. ' + t('envoyeVoix'));

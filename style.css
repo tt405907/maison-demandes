@@ -158,6 +158,11 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
   background: rgba(255, 196, 110, 0.14); color: #ffcf86; font-weight: 600;
 }
 .statut.vu .etat { background: rgba(90, 210, 140, 0.16); color: #86e3ae; }
+.annuler-statut {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 0; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12); color: #f5f3ee; font-weight: 600; font-size: 0.85em;
+}
+.annuler-statut .ic { stroke-width: 2.5; }
 .statut .etat .ic { stroke-width: 3; }
 /* Agenda (calendrier Apple) : aujourd'hui et demain, en grand. */
 .agenda-lui { display: grid; gap: 14px; margin-top: 16px; padding: 18px; border-radius: 28px; }
