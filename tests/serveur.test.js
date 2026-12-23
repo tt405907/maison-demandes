@@ -50,8 +50,8 @@ test('« j\'arrive » prévient les autres', () => {
 });
 
 test('courses : un produit une seule fois ; ajout par la famille sans notification', () => {
-  appel({ action: 'demande', id: 'c1', element: 'poulet' });
-  appel({ action: 'demande', id: 'c2', element: 'poulet' });
+  appel({ action: 'demande', id: 'c1', element: 'bacon' });
+  appel({ action: 'demande', id: 'c2', element: 'bacon' });
   assert.strictEqual(notifs().length, 1);
   const r = appel({ action: 'demande', id: 'c3', element: 'chips', de: 'Paul' });
   assert.strictEqual(notifs().length, 0);

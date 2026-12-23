@@ -26,7 +26,7 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
     return p;
   };
 
-  // --- Lui : me coucher, la bonbonne, du poulet
+  // --- Lui : me coucher, la bonbonne, du bacon
   const lui = await ouvrir('index.html');
   await lui.waitForSelector('[data-maintenant="coucher"]');
   await lui.click('[data-maintenant="coucher"]');
@@ -40,7 +40,7 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
   await attendre(800);
   await lui.click('[data-page="courses"]');
   await attendre(800);
-  await lui.click('[data-liste="poulet"]');
+  await lui.click('[data-liste="bacon"]');
   await attendre(500);
 
   // --- Famille (iPhone) : prénom, présence, j'arrive, message, réserve, courses, image, rappel
@@ -60,10 +60,10 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
   verifier(Number(await fam.textContent('.compteur strong')) === stockAvant + 1, 'famille : réserve de bonbonnes +1');
   verifier(await fam.isVisible('text=Bonbonne d\'eau'), 'famille : bonbonne ajoutée seule aux courses (réserve basse)');
   await fam.click('[data-action="ajouter-courses"]');
-  await fam.click('[data-ajouter="pain"]');
+  await fam.click('[data-ajouter="baguette"]');
   await attendre(500);
   await fam.click('[data-fermer]');
-  verifier(await fam.isVisible('text=Pain'), 'famille : pain ajouté aux courses');
+  verifier(await fam.isVisible('text=Baguette'), 'famille : baguette ajoutée aux courses');
   await fam.screenshot({ path: sortie + '/famille-courses.png', fullPage: true });
 
   await fam.click('[data-onglet="plus"]');
