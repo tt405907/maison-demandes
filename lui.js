@@ -7,6 +7,7 @@
   const message = document.getElementById('message');
   const annonce = document.getElementById('annonce');
   let page = 'accueil';
+  let retraitDemande = false; // « Retirer le calendrier » touché une fois : on demande confirmation dans la page
   let config = App.lireConfig();
 
   const TAILLES = [1, 1.2, 0.85];
@@ -122,6 +123,24 @@
           <div class="grille">${items.filter(i => i.cat === c).map(i => tuile(i, `data-liste="${e(i.id)}"`, { coche: !!surLaListe(etat, i.id) })).join('')}</div>`).join('')}`;
       const entree = ecran.querySelector('#photo-envie');
       if (entree) entree.onchange = () => envoyerPhotoEnvie(entree.files[0]);
+    } else if (page === 'reglages') {
+      // Le rafraîchissement automatique ne doit pas effacer un lien en cours de saisie.
+      const saisie = ecran.querySelector('#lien-agenda-lui');
+      const valeur = saisie ? saisie.value : '';
+      ecran.innerHTML = enTete(t('reglagesTitre')) + `
+        <section class="reglage verre">
+          <h2>${icone('lien')}${e(t('monAgenda'))}</h2>
+          ${etat.agendaLien ? `
+            <p class="relie">${icone('check')}${e(t('agendaRelie', { n: (etat.agenda || []).length }))}</p>
+            ${retraitDemande ? `<p class="question">${e(t('agendaRetirerQuestion'))}</p>
+              <div class="actions-reglage"><button class="bouton secondaire grand" data-action="retirer-non">${e(t('annuler'))}</button>
+              <button class="bouton danger grand" data-action="retirer-oui">${icone('corbeille')}${e(t('agendaRetirerTout'))}</button></div>`
+            : `<div class="actions-reglage"><button class="bouton danger grand" data-action="retirer">${icone('corbeille')}${e(t('agendaRetirerTout'))}</button></div>`}`
+          : `<ol class="etapes-agenda">${t('etapesAgenda').map(x => `<li>${e(x)}</li>`).join('')}</ol>
+            <input id="lien-agenda-lui" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="${e(t('agendaLien'))}" value="${e(valeur)}">
+            <div class="actions-reglage"><button class="bouton secondaire grand" data-action="coller">${e(t('coller'))}</button>
+            <button class="bouton principal grand" data-action="enregistrer-agenda">${icone('check')}${e(t('enregistrer'))}</button></div>`}
+        </section>`;
     } else if (page === 'liste') {
       const liste = ouvertes(etat, 'courses');
       ecran.innerHTML = enTete(t('maListe')) +
@@ -146,7 +165,19 @@
         </div>
         <button class="rond${App.voixActive() ? '' : ' eteint'}" id="b-voix" aria-label="${e(t('voix'))}">${icone(App.voixActive() ? 'voix' : 'muet')}</button>
         <button class="rond" id="b-taille" aria-label="${e(t('taille'))}">${icone('taille')}</button>
+        <button class="rond maintenir" id="b-reglages" aria-label="${e(t('reglagesTitre'))}">${icone('reglages')}</button>
       </div>`;
+    // Réglages : appui long de 2 secondes, pour qu'un toucher par erreur ne les ouvre pas.
+    const br = barre.querySelector('#b-reglages');
+    let attente = null;
+    const lacher = () => { clearTimeout(attente); br.classList.remove('appui'); };
+    br.onpointerdown = () => {
+      br.classList.add('appui');
+      attente = setTimeout(() => { lacher(); retraitDemande = false; page = 'reglages'; afficher(App.etat()); window.scrollTo(0, 0); }, 2000);
+    };
+    br.onpointerup = br.onpointerleave = br.onpointercancel = lacher;
+    br.onclick = () => { if (page !== 'reglages') App.toast(t('maintenirReglages')); };
+    br.oncontextmenu = ev => ev.preventDefault();
     barre.querySelectorAll('[data-langue]').forEach(b => { b.onclick = () => { App.changerLangue(b.dataset.langue); afficher(App.etat()); }; });
     barre.querySelector('#b-voix').onclick = () => { App.basculerVoix(); dessinerBarre(); };
     barre.querySelector('#b-taille').onclick = () => {
@@ -229,6 +260,28 @@
 
     if (b.dataset.page) { page = b.dataset.page; afficher(etat); window.scrollTo(0, 0); return; }
     if (b.dataset.dire) { App.parler(b.dataset.dire); return; }
+
+    if (b.dataset.action === 'coller') {
+      const champ = ecran.querySelector('#lien-agenda-lui');
+      if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(x => { champ.value = x.trim(); }).catch(() => champ.focus());
+      else champ.focus();
+      return;
+    }
+    if (b.dataset.action === 'enregistrer-agenda') {
+      const lien = ecran.querySelector('#lien-agenda-lui').value.trim();
+      if (!/^(webcal|https):\/\/\S+$/i.test(lien)) { App.toast(t('agendaLienInvalide')); return; }
+      App.agir({ action: 'agenda', lien });
+      App.parler(t('agendaEnregistre'));
+      return;
+    }
+    if (b.dataset.action === 'retirer') { retraitDemande = true; afficher(etat); return; }
+    if (b.dataset.action === 'retirer-non') { retraitDemande = false; afficher(etat); return; }
+    if (b.dataset.action === 'retirer-oui') {
+      retraitDemande = false;
+      App.agir({ action: 'agenda', lien: '' });
+      App.parler(t('agendaRetire'));
+      return;
+    }
 
     if (b.dataset.maintenant) {
       const item = etat.catalogue.find(i => i.id === b.dataset.maintenant);
