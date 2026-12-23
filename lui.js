@@ -23,7 +23,9 @@
 
   function tuile(item, attributs, extra) {
     const coche = extra && extra.coche;
-    return `<button class="tuile${item.urgent ? ' urgente' : ''}${coche ? ' cochee' : ''}" data-cat="${e(categorie(item))}" ${attributs}>
+    // Une tuile urgente reste normale ; elle passe en rouge seulement quand sa demande est en cours (touchée, pas encore faite).
+    const alerte = item.urgent && extra && extra.enCours;
+    return `<button class="tuile${alerte ? ' urgente' : ''}${coche ? ' cochee' : ''}" data-cat="${e(categorie(item))}" ${attributs}>
       <span class="plaque">${App.visuel(item)}</span>
       <span class="nom">${e(App.libelle(item))}</span>
       ${coche ? `<span class="coche">${icone('check')}</span>` : ''}
@@ -93,7 +95,7 @@
       const sous = n => n ? t('surLaListe', { n }) : t('rienSurLaListe');
       ecran.innerHTML = bandeauPresence(etat) + bandeauStatuts(etat) + bandeauAgenda(etat) + `
         <h2 class="titre-section">${e(t('deQuoiBesoin'))}</h2>
-        <div class="grille">${cat.filter(i => i.type === 'maintenant').map(i => tuile(i, `data-maintenant="${e(i.id)}"`)).join('')}</div>
+        <div class="grille">${cat.filter(i => i.type === 'maintenant').map(i => tuile(i, `data-maintenant="${e(i.id)}"`, { enCours: ouvertes(etat, 'maintenant').some(d => d.element === i.id) })).join('')}</div>
         <div class="grille larges">
           <button class="tuile large courses" data-page="courses">
             <span class="plaque">🛒</span>
