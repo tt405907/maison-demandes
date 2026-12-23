@@ -47,8 +47,8 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
   const fam = await ouvrir('famille.html', { width: 390, height: 844 });
   await fam.fill('#prenom', 'Marie');
   await fam.click('#ok-prenom');
-  await fam.waitForSelector('[data-presence="maison"]');
-  await fam.click('[data-presence="maison"]');
+  await fam.waitForSelector('[data-presence="absent"]');
+  await fam.click('[data-presence="absent"]');
   await fam.click('[data-statut="vu"]');
   await attendre(500);
   await fam.screenshot({ path: sortie + '/famille-demandes.png', fullPage: true });
@@ -98,7 +98,7 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
   await lui.click('#a-ok');
   await attendre(500);
   verifier(await lui.isHidden('#annonce'), 'lui : annonce fermée après OK');
-  verifier((await lui.textContent('.presences')).includes('Marie'), 'lui : Marie affichée « around »');
+  verifier((await lui.textContent('.presences')).includes('Travelling'), 'lui : Marie affichée « Travelling »');
   verifier((await lui.textContent('.statuts')).includes('Marie is coming'), 'lui : « Marie is coming » pour « me coucher »');
   if (picto) verifier(await lui.isVisible('[data-maintenant="coucher"] img.visuel'), 'lui : « me coucher » montre le pictogramme');
   await lui.screenshot({ path: sortie + '/lui-accueil.png', fullPage: true });

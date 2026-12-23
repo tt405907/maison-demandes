@@ -84,6 +84,7 @@
 
   function ongletDemandes(etat) {
     const moi = etat.famille.find(f => f.prenom.toLowerCase() === prenom.toLowerCase());
+    const voyage = !!moi && moi.statut === 'absent'; // seul statut montré à Rikki : « en voyage », sinon rien
     const maintenant = ouvertes(etat, 'maintenant').sort((a, b) => (b.urgent - a.urgent) || (new Date(a.date) - new Date(b.date)));
     const rappels = etat.demandes.filter(d => d.type === 'rappel' && Date.now() - new Date(d.date).getTime() < 86400000);
     const envies = ouvertes(etat, 'envie');
@@ -101,8 +102,8 @@
           <span class="texte"><strong>${e(t('toutCalme'))}</strong><small>${e(t('rienMaintenant'))}</small></span>
         </div>`;
     return resume + `
-      <div class="choix-presence" role="group">${['maison', 'absent'].map(s => `
-        <button class="puce-choix${moi && moi.statut === s ? ' actif' : ''}" data-presence="${s}"><span>${EMOJIS_PRESENCE[s]}</span>${e(t('presences')[s])}</button>`).join('')}
+      <div class="choix-presence" role="group">
+        <button class="puce-choix${voyage ? ' actif' : ''}" data-presence="${voyage ? 'maison' : 'absent'}" aria-pressed="${voyage}"><span>✈️</span>${e(t(voyage ? 'enVoyageOui' : 'enVoyageNon'))}</button>
       </div>
       ${groupe(t('maintenant'), maintenant.length ? maintenant.map(d => ligne(d,
           (d.statut === 'nouveau' ? bouton(d.id, 'vu', t('jArrive'), true) : '') + bouton(d.id, 'fait', t('fait')))).join('')

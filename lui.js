@@ -38,8 +38,10 @@
   }
 
   function bandeauPresence(etat) {
-    if (!etat.famille.length) return '';
-    return `<div class="presences">${etat.famille.map(f => `
+    // Seuls ceux qui sont en voyage s'affichent : les autres n'annoncent rien.
+    const enVoyage = etat.famille.filter(f => f.statut === 'absent');
+    if (!enVoyage.length) return '';
+    return `<div class="presences">${enVoyage.map(f => `
       <div class="presence verre ${e(f.statut)}">
         <span class="avatar">${e(initiale(f.prenom))}<span class="lieu">${EMOJIS_PRESENCE[f.statut] || ''}</span></span>
         <span class="qui"><strong>${e(f.prenom)}</strong><small>${e(t('presences')[f.statut] || '')}</small></span>
