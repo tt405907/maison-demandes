@@ -1,6 +1,6 @@
 {
-  "name": "Home help",
-  "short_name": "Home help",
+  "name": "Rikki App",
+  "short_name": "Rikki App",
   "display": "standalone",
   "background_color": "#f6f1e7",
   "theme_color": "#f6f1e7",

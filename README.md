@@ -82,7 +82,7 @@ Tout est gratuit : GitHub Pages héberge les pages, Google Apps Script sert de s
 ### Étape 5 : installer l'appli sur son iPad et son téléphone
 
 1. Ouvre le **lien pour sa tablette** dans **Safari**. Le plus simple : depuis ton iPhone, **QR** du lien pour sa tablette, et tu le scannes avec l'appareil photo de son iPad.
-2. Touche **Partager ⬆️ → Sur l'écran d'accueil**. L'icône verte « Home help » apparaît, et l'appli s'ouvre en plein écran comme une vraie appli.
+2. Touche **Partager ⬆️ → Sur l'écran d'accueil**. L'icône verte « Rikki App » apparaît, et l'appli s'ouvre en plein écran comme une vraie appli.
 3. Fais pareil sur son téléphone.
 4. Optionnel, mais très utile : **Accès guidé**, dans Réglages → Accessibilité → Accès guidé. On triple-clique pour verrouiller l'iPad sur l'appli, et il ne peut plus en sortir par erreur.
 
