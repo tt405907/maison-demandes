@@ -12,7 +12,6 @@
   let onglet = App.lireLocal('maison.onglet', 'demandes');
   if (onglet === 'messages') onglet = 'demandes'; // onglet retiré : la famille envoie ses messages par ses applis habituelles
   let filtreCatalogue = 'maintenant';
-  let sourceAgenda = null; // calendrier choisi dans Plus → Agenda : on montre ses étapes
   let saisiePrenom = false; // pendant la saisie du prénom, le rafraîchissement automatique ne doit pas effacer le champ
 
   const ouverte = d => d.statut === 'nouveau' || d.statut === 'vu';
@@ -51,12 +50,7 @@
     if (!prenom) { onglets.innerHTML = ''; return demanderPrenom(); }
     dessinerOnglets(etat);
     const rendu = { demandes: ongletDemandes, courses: ongletCourses, agenda: ongletAgenda, plus: ongletPlus }[onglet] || ongletDemandes;
-    // Le rafraîchissement automatique ne doit pas effacer un lien d'agenda en cours de saisie.
-    const saisie = ecran.querySelector('#lien-agenda');
-    const enCours = saisie && { valeur: saisie.value, focus: document.activeElement === saisie };
     ecran.innerHTML = rendu(etat);
-    const nouvelle = ecran.querySelector('#lien-agenda');
-    if (enCours && nouvelle) { nouvelle.value = enCours.valeur; if (enCours.focus) nouvelle.focus(); }
     if (!modale.hidden && modale.dataset.rafraichir) rafraichirModale();
   }
 
@@ -120,25 +114,14 @@
       </details>`;
   }
 
-  // Onglet Agenda : ses rendez-vous des 8 jours une fois le calendrier relié, sinon de quoi le relier.
+  // Onglet Agenda : seulement la vue de ses rendez-vous (8 jours). Le calendrier se relie depuis les réglages de son écran.
   function ongletAgenda(etat) {
     // Son prénom (réglage NOM du Sheet) ; « Il » est la valeur par défaut tant qu'il n'a pas été renseigné.
     const nom = etat.nom && etat.nom !== 'Il' ? etat.nom : '';
     const titre = nom ? t('agendaDe', { nom }) : t('sonCalendrier');
     if (!etat.agendaLien) return `<div class="resume non-relie"><span class="chiffre">📅</span>
-        <span class="texte"><strong>${e(titre)}</strong><small>${e(t('pasEncoreRelie'))}</small></span></div>` + ongletAgendaRelier();
-    return groupe(titre, listeAgenda(etat)) + groupe(t('agenda'),
-      `<div class="ligne compacte"><span class="mini">📅</span><div class="texte"><strong>${e(t('agendaRelie', { n: etat.agenda.length }))}</strong></div>
-        <div class="boutons"><button class="bouton petit" data-action="agenda-retirer">${e(t('agendaRetirer'))}</button></div></div>`);
-  }
-
-  function ongletAgendaRelier() {
-    return groupe(t('agendaRelier'), `<p class="aide dans-carte">${e(t('quelCalendrierSon'))}</p>
-      <div class="segments-agenda">${Object.entries(t('sourcesAgenda')).map(([cle, s]) => `
-        <button class="bouton petit${cle === sourceAgenda ? ' principal' : ''}" data-source="${cle}">${s.emoji} ${e(s.nom)}</button>`).join('')}</div>
-      ${sourceAgenda ? `<ol class="etapes-famille">${t('sourcesAgenda')[sourceAgenda].etapes.map(x => `<li>${e(x)}</li>`).join('')}</ol>` : `<p class="aide dans-carte">${e(t('pasSur'))}</p>`}
-      <div class="champ-agenda"><input id="lien-agenda" type="url" inputmode="url" autocomplete="off" placeholder="${e(t('agendaLien'))}">
-        <button class="bouton principal" data-action="agenda-enregistrer">${e(t('enregistrer'))}</button></div>`);
+        <span class="texte"><strong>${e(titre)}</strong><small>${e(t('pasEncoreRelie'))}</small></span></div>`;
+    return groupe(titre, listeAgenda(etat));
   }
 
   // Ce qu'il voit aussi sur son écran (aujourd'hui et demain), ici sur 8 jours.
@@ -426,13 +409,6 @@
     if (d.action === 'nouvelle-image') return editerImage(null);
     if (d.action === 'nouveau-rappel') return editerRappel(null);
     if (d.action === 'prenom') return demanderPrenom();
-    if (d.source) { sourceAgenda = d.source === sourceAgenda ? null : d.source; return afficher(App.etat()); }
-    if (d.action === 'agenda-enregistrer') {
-      const lien = ecran.querySelector('#lien-agenda').value.trim();
-      if (lien) App.agir({ action: 'agenda', lien });
-      return;
-    }
-    if (d.action === 'agenda-retirer') return App.agir({ action: 'agenda', lien: '' });
     if (d.action === 'ajouter-courses') {
       return ouvrirModale(`<h2>${e(t('ajouterCourses'))}</h2><div class="grille-petite" id="grille-courses">${tuilesCourses(etat)}</div>`, true);
     }

@@ -143,9 +143,21 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
     'END:VCALENDAR'].join('\r\n');
   await ctx.route('https://p01-caldav.icloud.com/**', r => r.fulfill({ status: 200, body: ics, headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'text/calendar' } }));
   await fam.click('[data-onglet="agenda"]');
-  await fam.fill('#lien-agenda', 'webcal://p01-caldav.icloud.com/published/2/essai');
-  await fam.click('[data-action="agenda-enregistrer"]');
-  await attendre(1100);
+  verifier(await fam.isVisible('.resume.non-relie'), 'famille : « pas encore relié » tant que le lien manque');
+  // Le lien se colle depuis ses réglages (appui de 2 secondes), plus depuis l'écran famille.
+  await lui.click('[data-page="accueil"]').catch(() => {});
+  const reglage = await (await lui.$('#b-reglages')).boundingBox();
+  await lui.mouse.move(reglage.x + 20, reglage.y + 20); await lui.mouse.down(); await attendre(2300); await lui.mouse.up();
+  await lui.waitForSelector('[data-source="apple"]');
+  verifier(true, 'lui : réglages ouverts par appui long');
+  await attendre(800);
+  await lui.click('[data-source="apple"]');
+  await lui.fill('#lien-agenda-lui', 'webcal://p01-caldav.icloud.com/published/2/essai');
+  await attendre(800);
+  await lui.click('[data-action="enregistrer-agenda"]');
+  await lui.waitForSelector('.relie');
+  await fam.reload();
+  await fam.waitForSelector('.jour-famille');
   const texteFam = await fam.textContent('#ecran');
   verifier(texteFam.includes('Kiné') && texteFam.includes('Docteur Martin') && texteFam.includes('Cabinet médical'), 'famille : agenda des 8 jours affiché');
   await fam.screenshot({ path: sortie + '/famille-agenda.png', fullPage: true });
