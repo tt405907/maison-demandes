@@ -98,7 +98,7 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
   await lui.click('#a-ok');
   await attendre(500);
   verifier(await lui.isHidden('#annonce'), 'lui : annonce fermée après OK');
-  verifier((await lui.textContent('.presences')).includes('Marie'), 'lui : Marie affichée « at home »');
+  verifier((await lui.textContent('.presences')).includes('Marie'), 'lui : Marie affichée « around »');
   verifier((await lui.textContent('.statuts')).includes('Marie is coming'), 'lui : « Marie is coming » pour « me coucher »');
   if (picto) verifier(await lui.isVisible('[data-maintenant="coucher"] img.visuel'), 'lui : « me coucher » montre le pictogramme');
   await lui.screenshot({ path: sortie + '/lui-accueil.png', fullPage: true });

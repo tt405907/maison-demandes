@@ -101,7 +101,7 @@
           <span class="texte"><strong>${e(t('toutCalme'))}</strong><small>${e(t('rienMaintenant'))}</small></span>
         </div>`;
     return resume + `
-      <div class="choix-presence" role="group">${Object.keys(EMOJIS_PRESENCE).map(s => `
+      <div class="choix-presence" role="group">${['maison', 'absent'].map(s => `
         <button class="puce-choix${moi && moi.statut === s ? ' actif' : ''}" data-presence="${s}"><span>${EMOJIS_PRESENCE[s]}</span>${e(t('presences')[s])}</button>`).join('')}
       </div>
       ${groupe(t('maintenant'), maintenant.length ? maintenant.map(d => ligne(d,

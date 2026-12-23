@@ -31,7 +31,7 @@ const TEXTES = {
     rappel: 'Rappel',
     cEstFait: 'C\'est fait',
     quiEstLa: 'Qui est là ?',
-    presences: { maison: 'À la maison', travail: 'Au travail', courses: 'En courses', route: 'Sur la route', dort: 'Dort', absent: 'Absent' },
+    presences: { maison: 'Dans le coin', travail: 'Au travail', courses: 'En courses', route: 'Sur la route', dort: 'Dort', absent: 'En voyage' },
     // Famille
     titreFamille: 'Famille',
     onglets: { demandes: 'Demandes', courses: 'Courses', messages: 'Messages', plus: 'Plus' },
@@ -180,7 +180,7 @@ const TEXTES = {
     rappel: 'Reminder',
     cEstFait: 'Done',
     quiEstLa: 'Who is where?',
-    presences: { maison: 'At home', travail: 'At work', courses: 'Shopping', route: 'On the road', dort: 'Asleep', absent: 'Away' },
+    presences: { maison: 'Around', travail: 'At work', courses: 'Shopping', route: 'On the road', dort: 'Asleep', absent: 'Travelling' },
     titreFamille: 'Family',
     onglets: { demandes: 'Requests', courses: 'Shopping', messages: 'Messages', plus: 'More' },
     maintenant: 'To do now',
