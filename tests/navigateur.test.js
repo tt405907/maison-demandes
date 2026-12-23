@@ -142,12 +142,10 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
     'BEGIN:VEVENT', 'UID:d', 'DTSTART;TZID=Europe/Paris:' + jourIcs(3) + 'T143000', 'DURATION:PT30M', 'SUMMARY:Docteur Martin', 'LOCATION:Cabinet médical', 'END:VEVENT',
     'END:VCALENDAR'].join('\r\n');
   await ctx.route('https://p01-caldav.icloud.com/**', r => r.fulfill({ status: 200, body: ics, headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'text/calendar' } }));
-  await fam.click('[data-onglet="plus"]');
+  await fam.click('[data-onglet="agenda"]');
   await fam.fill('#lien-agenda', 'webcal://p01-caldav.icloud.com/published/2/essai');
   await fam.click('[data-action="agenda-enregistrer"]');
-  await attendre(800);
-  await fam.click('[data-onglet="demandes"]');
-  await attendre(300);
+  await attendre(1100);
   const texteFam = await fam.textContent('#ecran');
   verifier(texteFam.includes('Kiné') && texteFam.includes('Docteur Martin') && texteFam.includes('Cabinet médical'), 'famille : agenda des 8 jours affiché');
   await fam.screenshot({ path: sortie + '/famille-agenda.png', fullPage: true });

@@ -50,7 +50,7 @@
     if (saisiePrenom) return;
     if (!prenom) { onglets.innerHTML = ''; return demanderPrenom(); }
     dessinerOnglets(etat);
-    const rendu = { demandes: ongletDemandes, courses: ongletCourses, plus: ongletPlus }[onglet] || ongletDemandes;
+    const rendu = { demandes: ongletDemandes, courses: ongletCourses, agenda: ongletAgenda, plus: ongletPlus }[onglet] || ongletDemandes;
     // Le rafraîchissement automatique ne doit pas effacer un lien d'agenda en cours de saisie.
     const saisie = ecran.querySelector('#lien-agenda');
     const enCours = saisie && { valeur: saisie.value, focus: document.activeElement === saisie };
@@ -75,7 +75,7 @@
 
   function dessinerOnglets(etat) {
     const nb = { demandes: ouvertes(etat, 'maintenant').length, courses: ouvertes(etat, 'courses').length };
-    const icones = { demandes: 'cloche', courses: 'panier', plus: 'reglages' };
+    const icones = { demandes: 'cloche', courses: 'panier', agenda: 'calendrier', plus: 'reglages' };
     onglets.innerHTML = Object.keys(icones).map(o => `
       <button class="onglet${o === onglet ? ' actif' : ''}" data-onglet="${o}">
         ${icone(icones[o])}<span>${e(t('onglets')[o])}</span>${nb[o] ? `<span class="pastille-petite">${nb[o]}</span>` : ''}
@@ -108,7 +108,6 @@
           (d.statut === 'nouveau' ? bouton(d.id, 'vu', t('jArrive'), true) : '') + bouton(d.id, 'fait', t('fait')))).join('')
         : vide(t('rienMaintenant')))}
       ${rappels.length ? groupe(t('rappelsDuJour'), rappels.map(d => ligne(d, d.statut === 'nouveau' ? bouton(d.id, 'fait', t('fait')) : '')).join('')) : ''}
-      ${etat.agendaLien ? groupe(t('agendaSemaine'), listeAgenda(etat)) : ''}
       ${groupe(t('plusTard'), envies.length ? envies.map(d => ligne(d,
           (d.statut === 'nouveau' ? bouton(d.id, 'vu', t('cestNote'), true) : '') + bouton(d.id, 'fait', t('fait')))).join('')
         : vide(t('listeVide')), envies.length || '')}
@@ -118,6 +117,19 @@
           <div class="texte"><strong>${e(App.libelle(d))}</strong>
           <small>${e(App.depuis(d.maj || d.date))} · ${e(t('statuts')[d.statut])}${d.par ? ' · ' + e(d.par) : ''}</small></div></div>`).join('') || vide(t('listeVide'))}</div>
       </details>`;
+  }
+
+  // Onglet Agenda : ses rendez-vous des 8 jours une fois le calendrier relié, sinon de quoi le relier.
+  function ongletAgenda(etat) {
+    if (etat.agendaLien) return groupe(t('agendaSemaine'), listeAgenda(etat)) + groupe(t('agenda'),
+      `<div class="ligne compacte"><span class="mini">📅</span><div class="texte"><strong>${e(t('agendaRelie', { n: etat.agenda.length }))}</strong></div>
+        <div class="boutons"><button class="bouton petit" data-action="agenda-retirer">${e(t('agendaRetirer'))}</button></div></div>`);
+    return groupe(t('agendaRelier'), `<p class="aide dans-carte">${e(t('quelCalendrier'))}</p>
+      <div class="segments-agenda">${Object.entries(t('sourcesAgenda')).map(([cle, s]) => `
+        <button class="bouton petit${cle === sourceAgenda ? ' principal' : ''}" data-source="${cle}">${s.emoji} ${e(s.nom)}</button>`).join('')}</div>
+      ${sourceAgenda ? `<ol class="etapes-famille">${t('sourcesAgenda')[sourceAgenda].etapes.map(x => `<li>${e(x)}</li>`).join('')}</ol>` : `<p class="aide dans-carte">${e(t('pasSur'))}</p>`}
+      <div class="champ-agenda"><input id="lien-agenda" type="url" inputmode="url" autocomplete="off" placeholder="${e(t('agendaLien'))}">
+        <button class="bouton principal" data-action="agenda-enregistrer">${e(t('enregistrer'))}</button></div>`);
   }
 
   // Ce qu'il voit aussi sur son écran (aujourd'hui et demain), ici sur 8 jours.
@@ -182,15 +194,6 @@
       </section>
       ${groupe(t('alertes'), `<p class="aide dans-carte">${e(t('alertesAide'))}</p>
         <div class="copie"><code>${e(etat.topic)}</code><button class="bouton petit" data-copier="${e(etat.topic)}">${icone('copier')}${e(t('copier'))}</button></div>`)}
-      ${groupe(t('agenda'), etat.agendaLien
-        ? `<div class="ligne compacte"><span class="mini">📅</span><div class="texte"><strong>${e(t('agendaSemaine'))}</strong><small>${e(t('agendaRelie', { n: etat.agenda.length }))}</small></div>
-            <div class="boutons"><button class="bouton petit" data-action="agenda-retirer">${e(t('agendaRetirer'))}</button></div></div>`
-        : `<p class="aide dans-carte">${e(t('quelCalendrier'))}</p>
-          <div class="segments-agenda">${Object.entries(t('sourcesAgenda')).map(([cle, s]) => `
-            <button class="bouton petit${cle === sourceAgenda ? ' principal' : ''}" data-source="${cle}">${s.emoji} ${e(s.nom)}</button>`).join('')}</div>
-          ${sourceAgenda ? `<ol class="etapes-famille">${t('sourcesAgenda')[sourceAgenda].etapes.map(x => `<li>${e(x)}</li>`).join('')}</ol>` : `<p class="aide dans-carte">${e(t('pasSur'))}</p>`}
-          <div class="champ-agenda"><input id="lien-agenda" type="url" inputmode="url" autocomplete="off" placeholder="${e(t('agendaLien'))}">
-            <button class="bouton principal" data-action="agenda-enregistrer">${e(t('enregistrer'))}</button></div>`)}
       ${liens ? groupe(t('liens'), liens) : ''}
       ${groupe(t('reglages'), `<button class="ligne ligne-bouton" data-action="prenom">
           <span class="mini">${icone('personne')}</span><span class="texte"><strong>${e(prenom)}</strong><small>${e(t('jeSuis'))}</small></span>${icone('crayon', 'discret')}</button>`)}
