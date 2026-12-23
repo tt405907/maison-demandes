@@ -10,7 +10,7 @@
  */
 
 const ONGLETS = {
-  Catalogue: ['id', 'type', 'cat', 'emoji', 'image', 'fr', 'en', 'urgent', 'actif'],
+  Catalogue: ['id', 'type', 'cat', 'emoji', 'image', 'fr', 'en', 'urgent', 'actif', 'groupe'],
   Demandes: ['id', 'date', 'type', 'element', 'emoji', 'image', 'fr', 'en', 'urgent', 'statut', 'de', 'par', 'maj', 'relances'],
   Archive: ['id', 'date', 'type', 'element', 'emoji', 'image', 'fr', 'en', 'urgent', 'statut', 'de', 'par', 'maj', 'relances'],
   Messages: ['id', 'date', 'de', 'element', 'emoji', 'image', 'fr', 'en', 'lu', 'lu_le'],
@@ -128,7 +128,7 @@ function etat_() {
     stock: Number(reglage_('STOCK_BONBONNES')) || 0,
     catalogue: lireTable_('Catalogue').filter(i => i.id).map(i => ({
       id: String(i.id), type: i.type, cat: i.cat, emoji: i.emoji, image: i.image || '', fr: i.fr, en: i.en,
-      urgent: vrai_(i.urgent), actif: i.actif === '' ? true : vrai_(i.actif),
+      urgent: vrai_(i.urgent), actif: i.actif === '' ? true : vrai_(i.actif), groupe: String(i.groupe || ''),
     })),
     demandes: ouvertes.concat(fermees).sort((a, b) => (b.date || '').localeCompare(a.date || '')),
     messages: lireTable_('Messages').map(m => ({
@@ -225,7 +225,7 @@ function initCatalogue_(items) {
     const o = {
       id: String(i.id || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40), type: i.type, cat: texteCourt_(i.cat, 30),
       emoji: texteCourt_(i.emoji, 16), image: imageValide_(i.image), fr: texteCourt_(i.fr, 80), en: texteCourt_(i.en, 80),
-      urgent: !!i.urgent, actif: i.actif !== false,
+      urgent: !!i.urgent, actif: i.actif !== false, groupe: texteCourt_(i.groupe, 30),
     };
     return entetes.map(c => (o[c] === undefined ? '' : o[c]));
   }).filter(l => l[entetes.indexOf('id')]);
@@ -239,6 +239,7 @@ function enregistrerCatalogue_(i) {
     id: id, type: i.type, cat: texteCourt_(i.cat, 30), emoji: texteCourt_(i.emoji, 16), image: imageValide_(i.image),
     fr: texteCourt_(i.fr, 80), en: texteCourt_(i.en, 80), urgent: !!i.urgent, actif: i.actif !== false,
   };
+  if (i.groupe !== undefined) ligne.groupe = texteCourt_(i.groupe, 30); // l'éditeur d'images ne l'envoie pas : on garde l'existant
   const existant = lireTable_('Catalogue').find(x => String(x.id) === id);
   if (existant) modifier_('Catalogue', existant._ligne, ligne);
   else ajouter_('Catalogue', ligne);
@@ -259,7 +260,7 @@ function lirePhoto_(id) {
 
 function imageValide_(image) {
   const s = String(image || '').trim();
-  if (/^p_[a-z0-9]+$/.test(s) || /^https:\/\/[^\s"'<>]+$/.test(s)) return s;
+  if (/^p_[a-z0-9]+$/.test(s) || /^https:\/\/[^\s"'<>]+$/.test(s) || /^images\/[a-z0-9-]+\.(jpg|png|webp)$/.test(s)) return s;
   return '';
 }
 

@@ -32,6 +32,52 @@
     </button>`;
   }
 
+  // Courses : les produits d'un même groupe (beurre doux, demi-sel…) n'ont qu'une tuile, qui ouvre leurs choix.
+  function tuilesListe(etat, items) {
+    const vus = new Set();
+    return items.map(i => {
+      if (!i.groupe || !GROUPES[i.groupe]) return tuile(i, `data-liste="${e(i.id)}"`, { coche: !!surLaListe(etat, i.id) });
+      if (vus.has(i.groupe)) return '';
+      vus.add(i.groupe);
+      const variantes = items.filter(x => x.groupe === i.groupe);
+      return tuile(tuileGroupe(i.groupe, variantes), `data-groupe="${e(i.groupe)}"`, { coche: variantes.some(x => surLaListe(etat, x.id)) });
+    }).join('');
+  }
+  function tuileGroupe(groupe, variantes) {
+    const g = GROUPES[groupe], avecImage = variantes.find(x => x.image);
+    return { emoji: g.emoji, image: avecImage ? avecImage.image : '', fr: g.fr, en: g.en, cat: variantes[0].cat };
+  }
+
+  let groupeOuvert = null;
+  function ouvrirGroupe(etat) {
+    const fenetre = document.getElementById('confirmation');
+    const variantes = etat.catalogue.filter(i => i.groupe === groupeOuvert && i.actif !== false);
+    if (!variantes.length) { groupeOuvert = null; fenetre.hidden = true; return; }
+    clearTimeout(minuterie);
+    fenetre.innerHTML = `<div class="boite boite-groupe">
+        <div class="nom">${e(App.libelle(GROUPES[groupeOuvert]))}</div>
+        <div class="sous-titre">${e(t('choisis'))}</div>
+        <div class="grille">${variantes.map(i => tuile(i, `data-liste="${e(i.id)}"`, { coche: !!surLaListe(etat, i.id) })).join('')}</div>
+        <div class="actions"><button class="bouton principal" id="g-ok">${icone('check')}${e(t('ok'))}</button></div>
+      </div>`;
+    fenetre.hidden = false;
+    fenetre.querySelector('#g-ok').onclick = () => { groupeOuvert = null; fenetre.hidden = true; };
+    fenetre.querySelectorAll('[data-liste]').forEach(b => { b.onclick = () => basculerListe(App.etat(), b.dataset.liste); });
+  }
+
+  // Ajoute ou retire un produit de la liste de courses (ou de « pour plus tard »), avec la voix.
+  function basculerListe(etat, id) {
+    const item = etat.catalogue.find(i => i.id === id) || etat.demandes.find(d => d.element === id);
+    const existante = surLaListe(etat, id);
+    if (existante) {
+      App.agir({ action: 'statut', id: existante.id, statut: 'annule' });
+      App.parler(App.libelle(item) + '. ' + t('retireCourses'));
+    } else {
+      App.agir({ action: 'demande', element: item.id });
+      App.parler(App.libelle(item) + '. ' + (item.type === 'envie' ? t('ajoutePlusTard') : t('ajouteCourses')));
+    }
+  }
+
   function texteStatut(d) {
     if (d.statut === 'vu') return d.type === 'maintenant' ? t('arrive', { par: d.par || '…' }) : t('noteePar', { par: d.par || '…' });
     return t('enAttente');
@@ -90,6 +136,7 @@
     message.hidden = !message.textContent;
     dessinerBarre();
     afficherAnnonce(etat);
+    if (groupeOuvert) ouvrirGroupe(etat); // garde les coches de la fenêtre de choix à jour
     const cat = etat.catalogue.filter(i => i.actif !== false);
 
     if (page === 'accueil') {
@@ -126,7 +173,7 @@
             ${photosEnvies.map(d => tuile(d, `data-retirer="${e(d.id)}"`, { coche: true })).join('')}
           </div>` : ''}
         ${cats.map(c => `${cats.length > 1 ? `<h2 class="titre-section">${e(App.nomCategorie(c))}</h2>` : '<div class="espace"></div>'}
-          <div class="grille">${items.filter(i => i.cat === c).map(i => tuile(i, `data-liste="${e(i.id)}"`, { coche: !!surLaListe(etat, i.id) })).join('')}</div>`).join('')}`;
+          <div class="grille">${tuilesListe(etat, items.filter(i => i.cat === c))}</div>`).join('')}`;
       const entree = ecran.querySelector('#photo-envie');
       if (entree) entree.onchange = () => envoyerPhotoEnvie(entree.files[0]);
     } else if (page === 'reglages') {
@@ -318,17 +365,8 @@
       return;
     }
 
-    if (b.dataset.liste) {
-      const item = etat.catalogue.find(i => i.id === b.dataset.liste) || etat.demandes.find(d => d.element === b.dataset.liste);
-      const existante = surLaListe(etat, b.dataset.liste);
-      if (existante) {
-        App.agir({ action: 'statut', id: existante.id, statut: 'annule' });
-        App.parler(App.libelle(item) + '. ' + t('retireCourses'));
-      } else {
-        App.agir({ action: 'demande', element: item.id });
-        App.parler(App.libelle(item) + '. ' + (item.type === 'envie' ? t('ajoutePlusTard') : t('ajouteCourses')));
-      }
-    }
+    if (b.dataset.groupe) { groupeOuvert = b.dataset.groupe; App.parler(App.libelle(GROUPES[groupeOuvert])); ouvrirGroupe(etat); return; }
+    if (b.dataset.liste) basculerListe(etat, b.dataset.liste);
   });
 
   App.surChangement(afficher);

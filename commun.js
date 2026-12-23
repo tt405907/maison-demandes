@@ -40,6 +40,7 @@ const TEXTES = {
     sonCalendrier: 'Son calendrier',
     quelCalendrierSon: 'Quel calendrier utilise-t-il ?',
     pasEncoreRelie: 'Pas encore relié. Ça se fait sur son iPad : garde le doigt 2 secondes sur le bouton réglages, à côté de l\'heure.',
+    choisis: 'Touche ce qu\'il faut acheter',
     enVoyageNon: 'Je pars en voyage',
     enVoyageOui: 'En voyage · toucher au retour',
     maintenant: 'À faire maintenant',
@@ -195,6 +196,7 @@ const TEXTES = {
     sonCalendrier: 'His calendar',
     quelCalendrierSon: 'Which calendar does he use?',
     pasEncoreRelie: 'Not linked yet. It is done on his iPad: hold the settings button next to the clock for 2 seconds.',
+    choisis: 'Tap what we need to buy',
     enVoyageNon: 'I\'m going away',
     enVoyageOui: 'Travelling · tap when back',
     maintenant: 'To do now',
@@ -531,6 +533,7 @@ const App = (() => {
   function srcImage(image) {
     if (!image) return '';
     if (/^(https:|data:image\/)/.test(image)) return image;
+    if (/^images\/[a-z0-9-]+\.(jpg|png|webp)$/.test(image)) return image; // photos de produits rangées avec l'appli
     if (!/^p_[a-z0-9]+$/.test(image)) return '';
     if (photos[image]) return photos[image];
     const locale = lireLocal('maison.photo.' + image, null);
