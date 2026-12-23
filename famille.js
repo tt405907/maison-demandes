@@ -122,10 +122,18 @@
 
   // Onglet Agenda : ses rendez-vous des 8 jours une fois le calendrier relié, sinon de quoi le relier.
   function ongletAgenda(etat) {
-    if (etat.agendaLien) return groupe(t('agendaSemaine'), listeAgenda(etat)) + groupe(t('agenda'),
+    // Son prénom (réglage NOM du Sheet) ; « Il » est la valeur par défaut tant qu'il n'a pas été renseigné.
+    const nom = etat.nom && etat.nom !== 'Il' ? etat.nom : '';
+    const titre = nom ? t('agendaDe', { nom }) : t('sonCalendrier');
+    if (!etat.agendaLien) return `<div class="resume non-relie"><span class="chiffre">📅</span>
+        <span class="texte"><strong>${e(titre)}</strong><small>${e(t('pasEncoreRelie'))}</small></span></div>` + ongletAgendaRelier();
+    return groupe(titre, listeAgenda(etat)) + groupe(t('agenda'),
       `<div class="ligne compacte"><span class="mini">📅</span><div class="texte"><strong>${e(t('agendaRelie', { n: etat.agenda.length }))}</strong></div>
         <div class="boutons"><button class="bouton petit" data-action="agenda-retirer">${e(t('agendaRetirer'))}</button></div></div>`);
-    return groupe(t('agendaRelier'), `<p class="aide dans-carte">${e(t('quelCalendrier'))}</p>
+  }
+
+  function ongletAgendaRelier() {
+    return groupe(t('agendaRelier'), `<p class="aide dans-carte">${e(t('quelCalendrierSon'))}</p>
       <div class="segments-agenda">${Object.entries(t('sourcesAgenda')).map(([cle, s]) => `
         <button class="bouton petit${cle === sourceAgenda ? ' principal' : ''}" data-source="${cle}">${s.emoji} ${e(s.nom)}</button>`).join('')}</div>
       ${sourceAgenda ? `<ol class="etapes-famille">${t('sourcesAgenda')[sourceAgenda].etapes.map(x => `<li>${e(x)}</li>`).join('')}</ol>` : `<p class="aide dans-carte">${e(t('pasSur'))}</p>`}
