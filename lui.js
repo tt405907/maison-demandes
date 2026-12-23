@@ -7,6 +7,7 @@
   const message = document.getElementById('message');
   const annonce = document.getElementById('annonce');
   let page = 'accueil';
+  let sourceAgenda = null; // calendrier choisi dans les réglages (apple, google, outlook, autre) : on montre ses étapes
   let retraitDemande = false; // « Retirer le calendrier » touché une fois : on demande confirmation dans la page
   let config = App.lireConfig();
 
@@ -136,10 +137,16 @@
               <div class="actions-reglage"><button class="bouton secondaire grand" data-action="retirer-non">${e(t('annuler'))}</button>
               <button class="bouton danger grand" data-action="retirer-oui">${icone('corbeille')}${e(t('agendaRetirerTout'))}</button></div>`
             : `<div class="actions-reglage"><button class="bouton danger grand" data-action="retirer">${icone('corbeille')}${e(t('agendaRetirerTout'))}</button></div>`}`
-          : `<ol class="etapes-agenda">${t('etapesAgenda').map(x => `<li>${e(x)}</li>`).join('')}</ol>
+          : !sourceAgenda ? `<p class="question">${e(t('quelCalendrier'))}</p>
+            <div class="choix-agenda">${Object.entries(t('sourcesAgenda')).map(([cle, s]) => `
+              <button class="choix" data-source="${cle}"><span class="choix-emoji">${s.emoji}</span>${e(s.nom)}</button>`).join('')}</div>
+            <p class="aide-agenda">${e(t('pasSur'))}</p>`
+          : `<p class="source-choisie">${t('sourcesAgenda')[sourceAgenda].emoji} ${e(t('sourcesAgenda')[sourceAgenda].nom)}</p>
+            <ol class="etapes-agenda">${t('sourcesAgenda')[sourceAgenda].etapes.concat(t('collerIci')).map(x => `<li>${e(x)}</li>`).join('')}</ol>
             <input id="lien-agenda-lui" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="${e(t('agendaLien'))}" value="${e(valeur)}">
             <div class="actions-reglage"><button class="bouton secondaire grand" data-action="coller">${e(t('coller'))}</button>
-            <button class="bouton principal grand" data-action="enregistrer-agenda">${icone('check')}${e(t('enregistrer'))}</button></div>`}
+            <button class="bouton principal grand" data-action="enregistrer-agenda">${icone('check')}${e(t('enregistrer'))}</button></div>
+            <button class="lien-discret" data-source="">${icone('retour')}${e(t('autreCalendrier'))}</button>`}
         </section>`;
     } else if (page === 'liste') {
       const liste = ouvertes(etat, 'courses');
@@ -261,6 +268,7 @@
     if (b.dataset.page) { page = b.dataset.page; afficher(etat); window.scrollTo(0, 0); return; }
     if (b.dataset.dire) { App.parler(b.dataset.dire); return; }
 
+    if ('source' in b.dataset) { sourceAgenda = b.dataset.source || null; afficher(etat); return; }
     if (b.dataset.action === 'coller') {
       const champ = ecran.querySelector('#lien-agenda-lui');
       if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(x => { champ.value = x.trim(); }).catch(() => champ.focus());

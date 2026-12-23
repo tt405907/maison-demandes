@@ -12,6 +12,7 @@
   let onglet = App.lireLocal('maison.onglet', 'demandes');
   if (onglet === 'messages') onglet = 'demandes'; // onglet retiré : la famille envoie ses messages par ses applis habituelles
   let filtreCatalogue = 'maintenant';
+  let sourceAgenda = null; // calendrier choisi dans Plus → Agenda : on montre ses étapes
   let saisiePrenom = false; // pendant la saisie du prénom, le rafraîchissement automatique ne doit pas effacer le champ
 
   const ouverte = d => d.statut === 'nouveau' || d.statut === 'vu';
@@ -184,7 +185,10 @@
       ${groupe(t('agenda'), etat.agendaLien
         ? `<div class="ligne compacte"><span class="mini">📅</span><div class="texte"><strong>${e(t('agendaSemaine'))}</strong><small>${e(t('agendaRelie', { n: etat.agenda.length }))}</small></div>
             <div class="boutons"><button class="bouton petit" data-action="agenda-retirer">${e(t('agendaRetirer'))}</button></div></div>`
-        : `<p class="aide dans-carte">${e(t('agendaAide'))}</p>
+        : `<p class="aide dans-carte">${e(t('quelCalendrier'))}</p>
+          <div class="segments-agenda">${Object.entries(t('sourcesAgenda')).map(([cle, s]) => `
+            <button class="bouton petit${cle === sourceAgenda ? ' principal' : ''}" data-source="${cle}">${s.emoji} ${e(s.nom)}</button>`).join('')}</div>
+          ${sourceAgenda ? `<ol class="etapes-famille">${t('sourcesAgenda')[sourceAgenda].etapes.map(x => `<li>${e(x)}</li>`).join('')}</ol>` : `<p class="aide dans-carte">${e(t('pasSur'))}</p>`}
           <div class="champ-agenda"><input id="lien-agenda" type="url" inputmode="url" autocomplete="off" placeholder="${e(t('agendaLien'))}">
             <button class="bouton principal" data-action="agenda-enregistrer">${e(t('enregistrer'))}</button></div>`)}
       ${liens ? groupe(t('liens'), liens) : ''}
@@ -410,6 +414,7 @@
     if (d.action === 'nouvelle-image') return editerImage(null);
     if (d.action === 'nouveau-rappel') return editerRappel(null);
     if (d.action === 'prenom') return demanderPrenom();
+    if (d.source) { sourceAgenda = d.source === sourceAgenda ? null : d.source; return afficher(App.etat()); }
     if (d.action === 'agenda-enregistrer') {
       const lien = ecran.querySelector('#lien-agenda').value.trim();
       if (lien) App.agir({ action: 'agenda', lien });

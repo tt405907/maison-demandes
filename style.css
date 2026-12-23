@@ -194,6 +194,17 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
 .reglage .relie { display: flex; align-items: center; gap: 10px; margin: 0; padding: 14px 18px; border-radius: 18px; background: var(--accent-doux); color: var(--accent); font-size: calc(21px * var(--echelle, 1)); font-weight: 600; }
 .reglage .relie .ic { stroke-width: 3; }
 .reglage .question { margin: 0; font-size: calc(21px * var(--echelle, 1)); font-weight: 500; }
+.choix-agenda { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.choix-agenda .choix {
+  display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 0 20px; border: 2px solid var(--trait); border-radius: 20px;
+  background: var(--surface); color: var(--encre); font-size: calc(21px * var(--echelle, 1)); font-weight: 600; text-align: left;
+}
+.choix-emoji { font-size: 1.5em; line-height: 1; }
+.aide-agenda { margin: 0; color: var(--encre-2); font-size: calc(17px * var(--echelle, 1)); }
+.source-choisie { margin: 0; font-size: calc(21px * var(--echelle, 1)); font-weight: 600; color: var(--accent); }
+.lien-discret { justify-self: start; display: inline-flex; align-items: center; gap: 8px; padding: 8px 0; border: 0; background: none; color: var(--encre-2); font-size: calc(17px * var(--echelle, 1)); font-weight: 500; }
+.segments-agenda { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.etapes-famille { margin: 0 0 12px; padding-left: 1.3em; display: grid; gap: 4px; font-size: 14px; color: var(--encre-2); }
 .champ-agenda { display: grid; gap: 10px; padding: 0 0 16px; }
 .champ-agenda input { width: 100%; min-height: 46px; padding: 0 14px; border: 1px solid var(--trait); border-radius: 12px; background: var(--surface-2); color: var(--encre); font: inherit; font-size: 15px; }
 
