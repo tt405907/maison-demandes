@@ -34,13 +34,13 @@ test('catalogue initialisé une seule fois', () => {
 });
 
 test('demande immédiate → notification, et pas de doublon au renvoi', () => {
-  appel({ action: 'demande', id: 'a1', element: 'the' });
-  const r = appel({ action: 'demande', id: 'a1', element: 'the' });
+  appel({ action: 'demande', id: 'a1', element: 'coucher' });
+  const r = appel({ action: 'demande', id: 'a1', element: 'coucher' });
   assert.strictEqual(r.demandes.filter(d => d.id === 'a1').length, 1);
   const n = notifs();
   assert.strictEqual(n.length, 1);
   assert.strictEqual(n[0].priority, 4);
-  assert.ok(n[0].message.includes('Un thé'));
+  assert.ok(n[0].message.includes('Me coucher'));
 });
 
 test('« j\'arrive » prévient les autres', () => {
@@ -73,7 +73,7 @@ test('bonbonne vide → réserve diminue, passe dans les courses au seuil', () =
 });
 
 test('relance après 10 minutes sans réponse, au maximum 3 fois', () => {
-  appel({ action: 'demande', id: 'v1', element: 'viens' });
+  appel({ action: 'demande', id: 'v1', element: 'colis' });
   notifs();
   const d = memoire.feuilles.Demandes.find(l => l[0] === 'v1');
   d[1] = new Date(Date.now() - 60 * 60000); // demandée il y a 1 h
@@ -85,17 +85,17 @@ test('catalogue modifiable : photo, pictogramme, masquer', () => {
   const photo = 'data:image/jpeg;base64,' + Buffer.from('image').toString('base64');
   const r1 = appel({ action: 'photo', data: photo });
   assert.ok(/^p_/.test(r1.photoId));
-  appel({ action: 'catalogue', item: { id: 'the', type: 'maintenant', cat: 'besoins', emoji: '🍵', image: r1.photoId, fr: 'Mon thé', en: 'My tea' } });
+  appel({ action: 'catalogue', item: { id: 'coucher', type: 'maintenant', cat: 'besoins', emoji: '🛏️', image: r1.photoId, fr: 'Mon lit', en: 'My bed' } });
   const r2 = appel({ action: 'catalogue', item: { type: 'courses', cat: 'frais', emoji: '🥣', fr: 'Yaourt', en: 'Yoghurt', image: 'https://static.arasaac.org/pictograms/2398/2398_300.png' } });
-  const the = r2.catalogue.find(i => i.id === 'the');
-  assert.strictEqual(the.fr, 'Mon thé');
+  const the = r2.catalogue.find(i => i.id === 'coucher');
+  assert.strictEqual(the.fr, 'Mon lit');
   assert.strictEqual(the.image, r1.photoId);
   assert.ok(r2.catalogue.some(i => i.fr === 'Yaourt' && i.image.includes('arasaac')));
   const lu = appel({ action: 'lirePhoto', id: r1.photoId });
   assert.strictEqual(lu.data, photo);
   assert.throws(() => { const r = appel({ action: 'photo', data: 'javascript:alert(1)' }); if (!r.ok) throw new Error(); });
   const r3 = appel({ action: 'catalogue', item: Object.assign({}, the, { actif: false }) });
-  assert.strictEqual(r3.catalogue.find(i => i.id === 'the').actif, false);
+  assert.strictEqual(r3.catalogue.find(i => i.id === 'coucher').actif, false);
 });
 
 test('photo prise par lui → envie', () => {

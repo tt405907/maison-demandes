@@ -17,19 +17,14 @@ const CATEGORIES = {
 };
 
 const CATALOGUE_DEFAUT = [
-  // Besoins immédiats
-  { id: 'the',       type: 'maintenant', cat: 'besoins', emoji: '🍵', fr: 'Un thé',              en: 'A cup of tea' },
-  { id: 'cafe',      type: 'maintenant', cat: 'besoins', emoji: '☕', fr: 'Un café',             en: 'A coffee' },
-  { id: 'boire',     type: 'maintenant', cat: 'besoins', emoji: '🥤', fr: 'À boire',             en: 'A drink' },
-  { id: 'manger',    type: 'maintenant', cat: 'besoins', emoji: '🍽️', fr: 'À manger',            en: 'Something to eat' },
-  { id: 'gouter',    type: 'maintenant', cat: 'besoins', emoji: '🍪', fr: 'Un goûter',           en: 'A snack' },
-  { id: 'bonbonne',  type: 'maintenant', cat: 'besoins', emoji: '🚰', fr: 'Plus d\'eau (bonbonne)', en: 'Water bottle empty', urgent: true },
-  { id: 'viens',     type: 'maintenant', cat: 'besoins', emoji: '🙋', fr: 'Viens me voir',       en: 'Come and see me' },
-  { id: 'toilettes', type: 'maintenant', cat: 'besoins', emoji: '🚻', fr: 'Toilettes',           en: 'Toilet' },
-  { id: 'froid',     type: 'maintenant', cat: 'besoins', emoji: '🥶', fr: 'J\'ai froid',          en: 'I am cold' },
-  { id: 'chaud',     type: 'maintenant', cat: 'besoins', emoji: '🥵', fr: 'J\'ai chaud',          en: 'I am hot' },
-  { id: 'coucher',   type: 'maintenant', cat: 'besoins', emoji: '🛏️', fr: 'Me coucher',          en: 'Go to bed' },
+  // Besoins immédiats : seulement ce qu'il ne peut pas faire seul (il gère déjà boire, manger, le chaud, le froid…).
+  { id: 'bonbonne',  type: 'maintenant', cat: 'besoins', emoji: '🚰', image: 'https://static.arasaac.org/pictograms/39549/39549_300.png', fr: 'Plus d\'eau (bonbonne)', en: 'Water bottle empty', urgent: true },
+  { id: 'papier-vide', type: 'maintenant', cat: 'besoins', emoji: '🧻', fr: 'Plus de papier toilette', en: 'No more toilet roll', urgent: true },
+  { id: 'medicaments', type: 'maintenant', cat: 'besoins', emoji: '💊', fr: 'Médicaments',       en: 'My medicine', urgent: true },
+  { id: 'colis',     type: 'maintenant', cat: 'besoins', emoji: '📦', fr: 'Colis à récupérer',   en: 'Parcel to collect', urgent: true },
+  { id: 'courses-recup', type: 'maintenant', cat: 'besoins', emoji: '🛍️', fr: 'Courses à récupérer', en: 'Shopping to collect', urgent: true },
   { id: 'mal',       type: 'maintenant', cat: 'besoins', emoji: '🤕', fr: 'J\'ai mal',            en: 'I am in pain', urgent: true },
+  { id: 'coucher',   type: 'maintenant', cat: 'besoins', emoji: '🛏️', fr: 'Me coucher',          en: 'Go to bed' },
 
   // Courses
   { id: 'bonbonne-achat', type: 'courses', cat: 'boire', emoji: '🚰', fr: 'Bonbonne d\'eau', en: 'Big water bottle' },

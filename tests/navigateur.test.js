@@ -26,11 +26,11 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
     return p;
   };
 
-  // --- Lui : un thé, la bonbonne, du poulet
+  // --- Lui : me coucher, la bonbonne, du poulet
   const lui = await ouvrir('index.html');
-  await lui.waitForSelector('[data-maintenant="the"]');
-  await lui.click('[data-maintenant="the"]');
-  verifier(await lui.isVisible('#confirmation .titre-ok'), 'lui : confirmation après « thé »');
+  await lui.waitForSelector('[data-maintenant="coucher"]');
+  await lui.click('[data-maintenant="coucher"]');
+  verifier(await lui.isVisible('#confirmation .titre-ok'), 'lui : confirmation après « me coucher »');
   await lui.click('#c-ok');
   await attendre(800);
   await lui.click('[data-maintenant="bonbonne"]');
@@ -72,10 +72,10 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
   await fam.screenshot({ path: sortie + '/famille-messages.png', fullPage: true });
 
   await fam.click('[data-onglet="plus"]');
-  await fam.click('[data-editer="the"]');
-  await fam.fill('[name="fr"]', 'Mon thé');
+  await fam.click('[data-editer="coucher"]');
+  await fam.fill('[name="fr"]', 'Mon lit');
   await fam.click('[data-champ="chercher"]');
-  await fam.fill('[data-champ="mot"]', 'thé');
+  await fam.fill('[data-champ="mot"]', 'lit');
   await fam.click('[data-champ="lancer"]');
   let picto = false;
   try { await fam.waitForSelector('.picto', { timeout: 8000 }); picto = true; } catch (e) { console.log('  (ARASAAC injoignable : pictogramme non testé)'); }
@@ -83,7 +83,7 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
   await fam.screenshot({ path: sortie + '/famille-editer-image.png' });
   await fam.click('#form-image [type="submit"]');
   await attendre(500);
-  verifier(await fam.isVisible('[data-editer="the"] >> text=Mon thé'), 'famille : image renommée');
+  verifier(await fam.isVisible('[data-editer="coucher"] >> text=Mon lit'), 'famille : image renommée');
 
   const heure = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(new Date());
   await fam.click('[data-action="nouveau-rappel"]');
@@ -108,8 +108,8 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
   await attendre(500);
   verifier(await lui.isHidden('#annonce'), 'lui : annonce fermée après OK');
   verifier((await lui.textContent('.presences')).includes('Marie'), 'lui : Marie affichée « at home »');
-  verifier((await lui.textContent('.statuts')).includes('Marie is coming'), 'lui : « Marie is coming » pour le thé');
-  if (picto) verifier(await lui.isVisible('[data-maintenant="the"] img.visuel'), 'lui : le thé montre le pictogramme');
+  verifier((await lui.textContent('.statuts')).includes('Marie is coming'), 'lui : « Marie is coming » pour « me coucher »');
+  if (picto) verifier(await lui.isVisible('[data-maintenant="coucher"] img.visuel'), 'lui : « me coucher » montre le pictogramme');
   await lui.screenshot({ path: sortie + '/lui-accueil.png', fullPage: true });
 
   // --- Lui : photo pour plus tard
@@ -137,7 +137,7 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
 
   // --- Téléphone de lui (petit écran)
   const tel = await ouvrir('index.html', { width: 390, height: 844 });
-  await tel.waitForSelector('[data-maintenant="the"]');
+  await tel.waitForSelector('[data-maintenant="coucher"]');
   await tel.screenshot({ path: sortie + '/lui-iphone.png' });
 
   await fam.emulateMedia({ colorScheme: 'dark' });
