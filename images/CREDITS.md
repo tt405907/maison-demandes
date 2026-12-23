@@ -65,3 +65,11 @@ Photos de produits : Open Food Facts, Open Beauty Facts, Open Products Facts (CC
 - sortir.jpg : ARASAAC 29951 (go for a walk) — Sergio Palao, ARASAAC — CC BY-NC-SA 4.0
 - appeler.jpg : ARASAAC 6518 (phone call) — Sergio Palao, ARASAAC — CC BY-NC-SA 4.0
 - medecin.jpg : ARASAAC 2467 (doctor) — Sergio Palao, ARASAAC — CC BY-NC-SA 4.0
+- apple.jpg : Apple Inc. — voir la page Wikipédia — https://en.wikipedia.org/wiki/Apple_Inc.
+- darty.jpg : Darty — voir la page Wikipédia — https://fr.wikipedia.org/wiki/Darty
+- carrefour.jpg : Carrefour — voir la page Wikipédia — https://en.wikipedia.org/wiki/Carrefour
+- cap3000.jpg : Cap 3000 — voir la page Wikipédia — https://fr.wikipedia.org/wiki/Cap_3000
+- english-shop.jpg : Union Jack — voir la page Wikipédia — https://en.wikipedia.org/wiki/Union_Jack
+- banque.jpg : ARASAAC 3062 — Sergio Palao, ARASAAC — CC BY-NC-SA 4.0
+- taxi.jpg : ARASAAC 2580 — Sergio Palao, ARASAAC — CC BY-NC-SA 4.0
+- ubaldi.jpg : tuile texte faite pour l'appli

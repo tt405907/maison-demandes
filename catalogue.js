@@ -12,7 +12,8 @@ const CATEGORIES = {
   epicerie: { fr: 'Épicerie',           en: 'Groceries' },
   plaisirs: { fr: 'Plaisirs',           en: 'Treats' },
   maison:   { fr: 'Maison & toilette',  en: 'Home & bathroom' },
-  envies:   { fr: 'Pour plus tard',     en: 'For later' },
+  lieux:    { fr: 'Où aller',           en: 'Places to go' },
+  envies:   { fr: 'Pour plus tard',     en: 'Things I\'d like' },
   messages: { fr: 'Messages',           en: 'Messages' },
 };
 
@@ -89,7 +90,16 @@ const CATALOGUE_DEFAUT = [
   { id: 'gel',       type: 'courses', cat: 'maison',   emoji: '🧴', image: 'images/gel.jpg', fr: 'Gel douche',        en: 'Shower gel' },
   { id: 'dentifrice', type: 'courses', cat: 'maison',  emoji: '🪥', image: 'images/dentifrice.jpg', fr: 'Dentifrice',        en: 'Toothpaste' },
 
-  // Pour plus tard
+  // Pour plus tard : d'abord les endroits où il va souvent (il touche = il aimerait y aller)
+  { id: 'carrefour', type: 'envie', cat: 'lieux', emoji: '🛒', image: 'images/carrefour.jpg', fr: 'Carrefour',          en: 'Carrefour' },
+  { id: 'cap3000',   type: 'envie', cat: 'lieux', emoji: '🛍️', image: 'images/cap3000.jpg', fr: 'Cap 3000',           en: 'Cap 3000' },
+  { id: 'english-shop', type: 'envie', cat: 'lieux', emoji: '🇬🇧', image: 'images/english-shop.jpg', fr: 'English Shop', en: 'English Shop' },
+  { id: 'darty',     type: 'envie', cat: 'lieux', emoji: '📺', image: 'images/darty.jpg', fr: 'Darty',                  en: 'Darty' },
+  { id: 'ubaldi',    type: 'envie', cat: 'lieux', emoji: '🏬', image: 'images/ubaldi.jpg', fr: 'Ubaldi',                en: 'Ubaldi' },
+  { id: 'apple',     type: 'envie', cat: 'lieux', emoji: '🍏', image: 'images/apple.jpg', fr: 'Apple Store',            en: 'Apple Store' },
+  { id: 'medecin',   type: 'envie', cat: 'lieux', emoji: '🩺', image: 'images/medecin.jpg', fr: 'Docteur',              en: 'Doctor' },
+  { id: 'banque',    type: 'envie', cat: 'lieux', emoji: '🏦', image: 'images/banque.jpg', fr: 'Banque',                en: 'Bank' },
+  { id: 'taxi',      type: 'envie', cat: 'lieux', emoji: '🚕', image: 'images/taxi.jpg', fr: 'Taxi',                    en: 'Taxi' },
   { id: 'vetements', type: 'envie', cat: 'envies', emoji: '👕', image: 'images/vetements.jpg', fr: 'Vêtements',             en: 'Clothes' },
   { id: 'chaussons', type: 'envie', cat: 'envies', emoji: '🩴', image: 'images/chaussons.jpg', fr: 'Chaussons',             en: 'Slippers' },
   { id: 'chargeur',  type: 'envie', cat: 'envies', emoji: '🔌', image: 'images/chargeur.jpg', fr: 'Chargeur',              en: 'Charger' },
@@ -98,7 +108,6 @@ const CATALOGUE_DEFAUT = [
   { id: 'coiffeur',  type: 'envie', cat: 'envies', emoji: '💈', image: 'images/coiffeur.jpg', fr: 'Coiffeur',              en: 'Haircut' },
   { id: 'sortir',    type: 'envie', cat: 'envies', emoji: '🌳', image: 'images/sortir.jpg', fr: 'Sortir se promener',    en: 'Go out for a walk' },
   { id: 'appeler',   type: 'envie', cat: 'envies', emoji: '📞', image: 'images/appeler.jpg', fr: 'Appeler quelqu\'un',     en: 'Call someone' },
-  { id: 'medecin',   type: 'envie', cat: 'envies', emoji: '🩺', image: 'images/medecin.jpg', fr: 'Voir le médecin',       en: 'See the doctor' },
 
   // Messages de la famille vers lui
   { id: 'm-arrive',  type: 'message', cat: 'messages', emoji: '🏃', fr: 'J\'arrive',                en: 'I\'m coming' },

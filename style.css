@@ -43,6 +43,7 @@
 [data-cat="sauces"] { --teinte: #fbe3cf; }
 [data-cat="maison"] { --teinte: #d6eded; }
 [data-cat="envies"] { --teinte: #e5dff8; }
+[data-cat="lieux"] { --teinte: #dcebe4; }
 [data-cat="messages"] { --teinte: #dee6fb; }
 
 * { box-sizing: border-box; }
