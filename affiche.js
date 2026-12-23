@@ -33,12 +33,22 @@
   document.getElementById('astuce').textContent = T.astuce;
   document.getElementById('imprimer').onclick = () => window.print();
 
+  // Affiche famille seulement : comment installer l'appli sur son téléphone, iPhone à gauche, Android à droite.
+  function etapes() {
+    const col = (titre, liste) => `<div class="colonne"><h2>${titre}</h2><ol>${liste.map(x => `<li>${x}</li>`).join('')}</ol></div>`;
+    return `<div class="etapes">
+      ${col('iPhone / iPad', ['Visez le QR code avec l\'appareil photo', 'Touchez le lien : la page s\'ouvre dans <b>Safari</b>', 'Touchez <b>Partager</b> (carré avec une flèche vers le haut), puis <b>Sur l\'écran d\'accueil</b>', 'Ouvrez l\'appli depuis sa nouvelle icône'])}
+      ${col('Android', ['Visez le QR code avec l\'appareil photo', 'Touchez le lien : la page s\'ouvre dans <b>Chrome</b>', 'Touchez les <b>3 petits points</b> en haut à droite, puis <b>Ajouter à l\'écran d\'accueil</b>', 'Ouvrez l\'appli depuis sa nouvelle icône'])}
+    </div>`;
+  }
+
   const feuille = document.getElementById('feuille');
+  if (!pourLui) feuille.classList.add('avec-etapes');
   feuille.innerHTML = !lien ? `<h1>Lien manquant</h1><p class="sous-titre">Ouvrez cette affiche depuis l'écran famille : Plus → Liens à partager → QR → Affiche A4.</p>` : `
     <img class="icone" src="${pourLui ? 'icone-lui-512.png' : 'icone-famille-512.png'}" alt="">
     <h1>${e(titre)}</h1>
     <p class="etiquette">${e(T.etiquette)}</p>
-    <div class="carte-qr">${svgQr(lien)}</div>
+    <div class="carte-qr">${svgQr(lien)}</div>${pourLui ? '' : etapes()}
     <p class="dedicace" contenteditable="true" spellcheck="false" data-vide="${e(pourLui ? 'Tap to write a few words' : 'Touchez pour écrire un petit mot')}">${e(T.dedicace)}</p>`;
 
   // À l'écran, la feuille rétrécit pour tenir dans la largeur (téléphone compris). À l'impression : taille réelle.

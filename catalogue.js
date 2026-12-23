@@ -24,7 +24,8 @@ const CATALOGUE_DEFAUT = [
   { id: 'colis',     type: 'maintenant', cat: 'besoins', emoji: '📦', fr: 'Colis à récupérer',   en: 'Parcel to collect', urgent: true },
   { id: 'courses-recup', type: 'maintenant', cat: 'besoins', emoji: '🛍️', fr: 'Courses à récupérer', en: 'Shopping to collect', urgent: true },
   { id: 'mal',       type: 'maintenant', cat: 'besoins', emoji: '🤕', fr: 'J\'ai mal',            en: 'I am in pain', urgent: true },
-  { id: 'coucher',   type: 'maintenant', cat: 'besoins', emoji: '🛏️', fr: 'Me coucher',          en: 'Go to bed' },
+  { id: 'malade',    type: 'maintenant', cat: 'besoins', emoji: '🤒', fr: 'Je suis malade',      en: 'I feel sick', urgent: true },
+  { id: 'coucher',   type: 'maintenant', cat: 'besoins', emoji: '🛏️', fr: 'Je vais me coucher',  en: 'I go to bed' },
 
   // Courses
   { id: 'bonbonne-achat', type: 'courses', cat: 'boire', emoji: '🚰', fr: 'Bonbonne d\'eau', en: 'Big water bottle' },

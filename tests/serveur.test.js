@@ -40,7 +40,7 @@ test('demande immédiate → notification, et pas de doublon au renvoi', () => {
   const n = notifs();
   assert.strictEqual(n.length, 1);
   assert.strictEqual(n[0].priority, 4);
-  assert.ok(n[0].message.includes('Me coucher'));
+  assert.ok(n[0].message.includes('Je vais me coucher'));
 });
 
 test('« j\'arrive » prévient les autres', () => {

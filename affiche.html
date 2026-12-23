@@ -32,6 +32,19 @@
     .etiquette { margin: 5mm 0 0; padding: 1.8mm 6mm; border-radius: 999px; background: var(--accent-doux); color: var(--accent); font-size: 14pt; font-weight: 600; letter-spacing: 0.02em; }
     .carte-qr { margin: auto 0; padding: 6mm; border-radius: 8mm; background: var(--accent-doux); }
     .carte-qr .qr { display: block; width: 122mm; height: 122mm; border-radius: 4mm; }
+    /* Affiche famille : QR plus petit pour laisser la place aux étapes d'installation */
+    .avec-etapes .icone { width: 24mm; height: 24mm; margin-top: 6mm; }
+    .avec-etapes h1 { margin-top: 5mm; font-size: 42pt; }
+    .avec-etapes .carte-qr { margin: 7mm 0 0; padding: 5mm; }
+    .avec-etapes .carte-qr .qr { width: 82mm; height: 82mm; }
+    .avec-etapes .dedicace { margin-bottom: 9mm; font-size: 17pt; }
+    .etapes { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; width: 100%; margin: 8mm 0 auto; text-align: left; }
+    .etapes .colonne { padding: 5mm 6mm; border: 0.4mm solid var(--trait); border-radius: 5mm; }
+    .etapes h2 { margin: 0 0 3mm; font-size: 15pt; font-weight: 700; color: var(--accent); }
+    .etapes ol { margin: 0; padding-left: 5.5mm; font-size: 11pt; line-height: 1.45; color: var(--encre); }
+    .etapes li + li { margin-top: 1.6mm; }
+    .etapes li::marker { color: var(--accent); font-weight: 700; }
+    .etapes b { font-weight: 600; }
     .dedicace { margin: 0 0 10mm; min-width: 60mm; min-height: 1.3em; font-size: 19pt; font-style: italic; color: var(--accent); outline: none; }
     .dedicace:empty::before { content: attr(data-vide); color: #c9c4ba; }
     @media print {
