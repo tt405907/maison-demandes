@@ -354,7 +354,7 @@
       const deja = ouvertes(etat, 'maintenant').find(d => d.element === item.id);
       if (deja) { App.parler(App.libelle(item) + '. ' + texteStatut(deja)); confirmer(item, deja.id, texteStatut(deja)); return; }
       const id = App.agir({ action: 'demande', element: item.id });
-      App.parler(App.libelle(item) + '. ' + t('envoyeVoix'));
+      App.parler(App.libelle(item)); // juste le nom du bouton : « envoyé » à voix haute n'apporte rien
       confirmer(item, id, t('envoye'));
       return;
     }
