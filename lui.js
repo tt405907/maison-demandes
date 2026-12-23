@@ -125,7 +125,7 @@
 
   function enTete(titre, droite) {
     return `<div class="navigation verre">
-      <button class="bouton retour" data-page="${page === 'liste' ? 'courses' : 'accueil'}">${icone('retour')}${e(t('retour'))}</button>
+      <button class="bouton retour" data-page="accueil">${icone('retour')}${e(t('retour'))}</button>
       <h1 class="titre-page">${e(titre)}</h1>
       <span class="droite">${droite || ''}</span>
     </div>`;
@@ -139,34 +139,18 @@
     if (groupeOuvert) ouvrirGroupe(etat); // garde les coches de la fenêtre de choix à jour
     const cat = etat.catalogue.filter(i => i.actif !== false);
 
+    dessinerOnglets(etat);
     if (page === 'accueil') {
-      const nbCourses = ouvertes(etat, 'courses').length;
-      const nbPlusTard = ouvertes(etat, 'envie').length;
-      const sous = n => n ? t('surLaListe', { n }) : t('rienSurLaListe');
       ecran.innerHTML = bandeauPresence(etat) + bandeauStatuts(etat) + bandeauAgenda(etat) + `
         <h2 class="titre-section">${e(t('deQuoiBesoin'))}</h2>
-        <div class="grille">${cat.filter(i => i.type === 'maintenant').map(i => tuile(i, `data-maintenant="${e(i.id)}"`, { enCours: ouvertes(etat, 'maintenant').some(d => d.element === i.id) })).join('')}</div>
-        <div class="grille larges">
-          <button class="tuile large courses" data-page="courses">
-            <span class="plaque">🛒</span>
-            <span class="texte"><span class="nom">${e(t('courses'))}</span><span class="sous">${e(sous(nbCourses))}</span></span>
-            ${nbCourses ? `<span class="pastille">${nbCourses}</span>` : ''}
-          </button>
-          <button class="tuile large plustard" data-page="plustard">
-            <span class="plaque">⭐</span>
-            <span class="texte"><span class="nom">${e(t('plusTard'))}</span><span class="sous">${e(sous(nbPlusTard))}</span></span>
-            ${nbPlusTard ? `<span class="pastille">${nbPlusTard}</span>` : ''}
-          </button>
-        </div>`;
+        <div class="grille">${cat.filter(i => i.type === 'maintenant').map(i => tuile(i, `data-maintenant="${e(i.id)}"`, { enCours: ouvertes(etat, 'maintenant').some(d => d.element === i.id) })).join('')}</div>`;
     } else if (page === 'courses' || page === 'plustard') {
       const type = page === 'courses' ? 'courses' : 'envie';
       const items = cat.filter(i => i.type === type);
       const cats = [...new Set(items.map(i => i.cat))];
-      const nb = ouvertes(etat, type).length;
       const photosEnvies = type === 'envie' ? ouvertes(etat, 'envie').filter(d => d.element === 'photo') : [];
-      ecran.innerHTML = enTete(type === 'courses' ? t('courses') : t('plusTard'),
-          type === 'courses' ? `<button class="bouton" data-page="liste">${icone('liste')}${e(t('maListe'))}<span class="compte">${nb}</span></button>` : '') +
-        `<p class="consigne">${e(t('toucherPourAjouter'))}</p>
+      ecran.innerHTML = `<h1 class="titre-onglet">${e(type === 'courses' ? t('courses') : t('plusTard'))}</h1>
+        <p class="consigne">${e(t('toucherPourAjouter'))}</p>
         ${type === 'envie' ? `<div class="grille">
             <label class="tuile photo-tuile" data-cat="envies"><span class="plaque">${icone('photo')}</span><span class="nom">${e(t('prendrePhoto'))}</span>
               <input type="file" accept="image/*" capture="environment" id="photo-envie" hidden></label>
@@ -202,11 +186,36 @@
         </section>`;
     } else if (page === 'liste') {
       const liste = ouvertes(etat, 'courses');
-      ecran.innerHTML = enTete(t('maListe')) +
+      ecran.innerHTML = `<h1 class="titre-onglet">${e(t('maListe'))}</h1>` +
         (liste.length ? `<div class="grille">${liste.map(d => tuile(d, `data-liste="${e(d.element)}"`, { coche: true })).join('')}</div>`
                       : `<p class="vide">${e(t('listeVide'))}</p>`);
     }
   }
+
+  // ---- Barre d'onglets en bas, comme dans les applis qu'il connaît (Facebook…) ----
+  const onglets = document.getElementById('onglets');
+  function dessinerOnglets(etat) {
+    const nbListe = ouvertes(etat, 'courses').length;
+    const nbPlusTard = ouvertes(etat, 'envie').length;
+    const liste = [
+      ['accueil', 'maison', t('ongletAccueil'), 0],
+      ['courses', 'panier', t('courses'), 0],
+      ['liste', 'liste', t('maListe'), nbListe],
+      ['plustard', 'etoile', t('plusTard'), nbPlusTard],
+    ];
+    onglets.innerHTML = liste.map(([p, ic, nom, n]) => `
+      <button class="onglet${p === page ? ' actif' : ''}" data-onglet="${p}">
+        ${icone(ic)}<span>${e(nom)}</span>${n ? `<span class="pastille-petite">${n}</span>` : ''}
+      </button>`).join('');
+  }
+  onglets.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-onglet]');
+    if (!b) return;
+    page = b.dataset.onglet;
+    App.parler(b.textContent.trim().replace(/\d+$/, ''));
+    afficher(App.etat());
+    window.scrollTo(0, 0);
+  });
 
   // ---- Barre du haut : l'heure et la date (repères utiles), et trois réglages discrets ----
   function dessinerBarre() {

@@ -38,7 +38,7 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
   verifier((await lui.textContent('#toast')).length > 0, 'lui : notification (simulée) envoyée pour la bonbonne');
   await lui.click('#c-ok');
   await attendre(800);
-  await lui.click('[data-page="courses"]');
+  await lui.click('[data-onglet="courses"]');
   await attendre(800);
   await lui.click('[data-liste="bacon"]');
   await attendre(500);
@@ -104,7 +104,7 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
   await lui.screenshot({ path: sortie + '/lui-accueil.png', fullPage: true });
 
   // --- Lui : photo pour plus tard
-  await lui.click('[data-page="plustard"]');
+  await lui.click('[data-onglet="plustard"]');
   await lui.setInputFiles('#photo-envie', path.join(racine, 'icone-lui-512.png'));
   await lui.waitForSelector('#confirmation:not([hidden]) img.visuel');
   verifier(true, 'lui : photo prise → confirmation avec la photo');
@@ -114,7 +114,7 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
   await lui.screenshot({ path: sortie + '/lui-plus-tard.png', fullPage: true });
 
   // --- Taille du texte
-  await lui.click('[data-page="accueil"]');
+  await lui.click('[data-onglet="accueil"]');
   await lui.click('#b-taille');
   await lui.screenshot({ path: sortie + '/lui-grande-taille.png' });
 
@@ -145,7 +145,7 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
   await fam.click('[data-onglet="agenda"]');
   verifier(await fam.isVisible('.resume.non-relie'), 'famille : « pas encore relié » tant que le lien manque');
   // Le lien se colle depuis ses réglages (appui de 2 secondes), plus depuis l'écran famille.
-  await lui.click('[data-page="accueil"]').catch(() => {});
+  await lui.click('[data-onglet="accueil"]').catch(() => {});
   const reglage = await (await lui.$('#b-reglages')).boundingBox();
   await lui.mouse.move(reglage.x + 20, reglage.y + 20); await lui.mouse.down(); await attendre(2300); await lui.mouse.up();
   await lui.waitForSelector('[data-source="apple"]');

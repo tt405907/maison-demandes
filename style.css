@@ -339,6 +339,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
 .toast .ic { width: 28px; height: 28px; padding: 5px; border-radius: 50%; background: var(--accent); stroke-width: 3; }
 .toast[hidden] { display: none; }
 .famille .toast { bottom: calc(104px + env(safe-area-inset-bottom)); }
+.lui .toast { bottom: calc(132px + env(safe-area-inset-bottom)); }
 
 @keyframes fondu { from { opacity: 0; } }
 @keyframes entree { from { opacity: 0; transform: scale(0.92) translateY(12px); } }
@@ -377,6 +378,13 @@ body.famille { font-family: var(--systeme); font-size: 16px; padding-bottom: cal
 }
 .onglet .ic { width: 24px; height: 24px; stroke-width: 1.9; }
 .onglet.actif { color: var(--accent); background: var(--accent-doux); }
+/* Son écran : la même barre, en grand (gros doigts, lecture lente). */
+body.lui { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+.onglets-lui { width: min(760px, calc(100% - 28px)); padding: 8px; bottom: calc(18px + env(safe-area-inset-bottom)); }
+.onglets-lui .onglet { gap: 4px; padding: 12px 0 10px; font-size: calc(17px * var(--echelle, 1)); }
+.onglets-lui .onglet .ic { width: 34px; height: 34px; stroke-width: 2; }
+.onglets-lui .pastille-petite { top: 4px; min-width: 26px; height: 26px; border-radius: 13px; font-size: 15px; }
+.titre-onglet { margin: 8px 4px 4px; font-size: calc(clamp(30px, 4vw, 40px) * var(--echelle, 1)); letter-spacing: -0.025em; }
 .pastille-petite {
   position: absolute; top: 2px; left: calc(50% + 6px); min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px;
   background: var(--alerte); color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center;
