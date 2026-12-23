@@ -1,4 +1,4 @@
-// Écran de la famille : ses demandes, les courses, les messages vers lui, et les réglages (images, rappels, liens).
+// Écran de la famille : ses demandes, les courses, et les réglages (images, rappels, liens).
 (() => {
   App.initLangue('fr');
   const t = App.t, e = App.echapper;
@@ -10,6 +10,7 @@
   let config = App.lireConfig();
   let prenom = App.lireLocal('maison.prenom', '');
   let onglet = App.lireLocal('maison.onglet', 'demandes');
+  if (onglet === 'messages') onglet = 'demandes'; // onglet retiré : la famille envoie ses messages par ses applis habituelles
   let filtreCatalogue = 'maintenant';
   let saisiePrenom = false; // pendant la saisie du prénom, le rafraîchissement automatique ne doit pas effacer le champ
 
@@ -48,7 +49,7 @@
     if (saisiePrenom) return;
     if (!prenom) { onglets.innerHTML = ''; return demanderPrenom(); }
     dessinerOnglets(etat);
-    const rendu = { demandes: ongletDemandes, courses: ongletCourses, messages: ongletMessages, plus: ongletPlus }[onglet] || ongletDemandes;
+    const rendu = { demandes: ongletDemandes, courses: ongletCourses, plus: ongletPlus }[onglet] || ongletDemandes;
     // Le rafraîchissement automatique ne doit pas effacer un lien d'agenda en cours de saisie.
     const saisie = ecran.querySelector('#lien-agenda');
     const enCours = saisie && { valeur: saisie.value, focus: document.activeElement === saisie };
@@ -73,7 +74,7 @@
 
   function dessinerOnglets(etat) {
     const nb = { demandes: ouvertes(etat, 'maintenant').length, courses: ouvertes(etat, 'courses').length };
-    const icones = { demandes: 'cloche', courses: 'panier', messages: 'message', plus: 'reglages' };
+    const icones = { demandes: 'cloche', courses: 'panier', plus: 'reglages' };
     onglets.innerHTML = Object.keys(icones).map(o => `
       <button class="onglet${o === onglet ? ' actif' : ''}" data-onglet="${o}">
         ${icone(icones[o])}<span>${e(t('onglets')[o])}</span>${nb[o] ? `<span class="pastille-petite">${nb[o]}</span>` : ''}
@@ -139,22 +140,6 @@
             <button class="bouton rond-petit" data-stock="-1" aria-label="−">${icone('moins')}</button><strong>${etat.stock}</strong><button class="bouton rond-petit" data-stock="1" aria-label="+">${icone('plus')}</button>
           </div>
         </div>`)}`;
-  }
-
-  function ongletMessages(etat) {
-    const modeles = etat.catalogue.filter(i => i.type === 'message' && i.actif !== false);
-    return `
-      <section class="groupe">
-        <h2 class="titre-groupe">${e(t('envoyerMessage'))}</h2>
-        <div class="grille-petite">${modeles.map(i => `
-          <button class="tuile-petite" data-message="${e(i.id)}"><span class="mini" data-cat="messages">${App.visuel(i)}</span><span>${e(App.libelle(i))}</span></button>`).join('')}
-        </div>
-      </section>
-      ${groupe(t('messagesEnvoyes'), etat.messages.length ? etat.messages.map(m => `<div class="ligne">
-          <span class="mini" data-cat="messages">${App.visuel(m)}</span>
-          <div class="texte"><strong>${e(App.libelle(m))}</strong><small>${e(App.depuis(m.date))} · ${e(m.de || '')}</small></div>
-          <div class="boutons"><span class="etiquette${m.lu ? ' verte' : ''}">${m.lu ? icone('check') : ''}${e(m.lu ? t('vuParLui') : t('pasEncoreVu'))}</span></div></div>`).join('')
-        : vide(t('listeVide')))}`;
   }
 
   function ongletPlus(etat) {
@@ -418,10 +403,6 @@
     if (d.statut) return App.agir({ action: 'statut', id: d.id, statut: d.statut, par: prenom });
     if (d.presence) return App.agir({ action: 'presence', prenom, statut: d.presence });
     if (d.stock) return App.agir({ action: 'stock', delta: Number(d.stock) });
-    if (d.message) {
-      App.agir({ action: 'message', element: d.message, de: prenom });
-      return App.toast('💬 ' + t('messageEnvoye'));
-    }
     if (d.ajouter) { App.agir({ action: 'demande', element: d.ajouter, de: prenom }); return; }
     if (d.filtre) { filtreCatalogue = d.filtre; return afficher(etat); }
     if (d.editer) return editerImage(etat.catalogue.find(i => i.id === d.editer));

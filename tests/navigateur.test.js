@@ -66,11 +66,6 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
   verifier(await fam.isVisible('text=Pain'), 'famille : pain ajouté aux courses');
   await fam.screenshot({ path: sortie + '/famille-courses.png', fullPage: true });
 
-  await fam.click('[data-onglet="messages"]');
-  await fam.click('[data-message="m-10min"]');
-  await attendre(500);
-  await fam.screenshot({ path: sortie + '/famille-messages.png', fullPage: true });
-
   await fam.click('[data-onglet="plus"]');
   await fam.click('[data-editer="coucher"]');
   await fam.fill('[name="fr"]', 'Mon lit');
@@ -101,10 +96,6 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
   verifier((await lui.textContent('#annonce')).includes('Medicine'), 'lui : rappel « Medicine » affiché en grand');
   await lui.screenshot({ path: sortie + '/lui-rappel.png' });
   await lui.click('#a-ok');
-  await lui.waitForSelector('#annonce:not([hidden]) >> text=Coming in 10 minutes');
-  verifier(true, 'lui : message « Coming in 10 minutes » de Marie affiché');
-  await lui.screenshot({ path: sortie + '/lui-message.png' });
-  await lui.click('#a-ok');
   await attendre(500);
   verifier(await lui.isHidden('#annonce'), 'lui : annonce fermée après OK');
   verifier((await lui.textContent('.presences')).includes('Marie'), 'lui : Marie affichée « at home »');
@@ -132,8 +123,7 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
   await fam.click('[data-onglet="demandes"]');
   verifier(await fam.isVisible('.ligne img.visuel'), 'famille : la photo de l\'envie est visible');
   verifier((await fam.textContent('body')).includes('Médicaments'), 'famille : rappel du jour listé');
-  await fam.click('[data-onglet="messages"]');
-  verifier(await fam.isVisible('.etiquette.verte'), 'famille : message marqué « Vu ✅ »');
+  verifier(!(await fam.$('[data-onglet="messages"]')), 'famille : plus d\'onglet Messages');
 
   // --- Téléphone de lui (petit écran)
   const tel = await ouvrir('index.html', { width: 390, height: 844 });
