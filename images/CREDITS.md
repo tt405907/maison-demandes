@@ -1,0 +1,67 @@
+# Crédits des photos
+
+Photos de produits : Open Food Facts, Open Beauty Facts, Open Products Facts (CC BY-SA). Autres photos : via Openverse, licences indiquées.
+
+- papier-vide.jpg : Lotus — Papier toilette 2 épaisseurs aqua tube (7322540819342)
+- eau.jpg : Cristaline — CRISTALINE Eau De Source 0.5L (3268840001008)
+- sprite.jpg : Sprite — Sprite (5449000286284)
+- orangina.jpg : Orangina — Orangina et sa pulpe (3124480184344)
+- coca.jpg : Coca-Cola — Coca-Cola Original Taste (5449000054227)
+- oeufs.jpg : Carrefour — Oeufs frais BIO (3270190021179)
+- beurre-doux.jpg : Président — beurre (3155251205500)
+- beurre-demisel.jpg : Président — Beurre gastronomique demi-sel (3228020215106)
+- cotes-porc.jpg : Picard — Côtes de porc désossées marinées (3270160157068)
+- poisson-pane.jpg : Findus — Colin d'Alaska façon Fish and Chips (3599741003359)
+- pommes.jpg : File:Red Apple.jpg — Abhijit Tembhekar from Mumbai, India — CC BY 2.0 — https://commons.wikimedia.org/wiki/File:Red_Apple.jpg
+- oranges.jpg : File:Oranges - whole-halved-segment.jpg — Ivar Leidus — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Oranges_-_whole-halved-segment.jpg
+- bananes.jpg : Carrefour, Simpl — Banane (3276558440996)
+- tomates.jpg :  — Tomate Ronde en Grappe (3666117000196)
+- baguette.jpg : Carrefour Le Marché — Baguette Rustique (3276551080656)
+- pain-mie.jpg : Harrys, Harris — 100% mie complet (3228857000166)
+- ketchup.jpg : Heinz — Tomato Ketchup BIO (8715700407760)
+- mayonnaise.jpg : Amora — Amora Mayonnaise de Dijon Flacon Souple 415g (8711200548002)
+- barbecue.jpg : Heinz — BBQ sauce (50457878)
+- glace.jpg : Carte d'Or, Les Essentiels, Unilever — Crème glacée Vanille de Madagascar (8711327615380)
+- papier.jpg : Lotus — Papier toilette 2 épaisseurs aqua tube (7322540819342)
+- savon.jpg : Le petit marseillais — savon extra doux lait, main & corps (3574661680934)
+- gel.jpg : Le petit marseillais — le Petit Marseillais gel douche et ben gel douche et bain extra-doux orange bio et pamplemousse bio (3574661701868)
+- dentifrice.jpg :  — Colgate (6920354836244)
+- journal.jpg : File:International newspaper, Rome May 2005.jpg — Attribution — https://commons.wikimedia.org/wiki/File:International_newspaper,_Rome_May_2005.jpg
+- lait.jpg : Lactel — Lait vit d (3252210390014)
+- cheddar.jpg : U — Tranchettes de Cheddar 34,70%MG (3256225720392)
+- emmental.jpg : Président — Emmental râpé (3228021170046)
+- cuisses-poulet.jpg : Picard — Bouchées de poulet tikka (3270160164325)
+- blancs-poulet.jpg : Fleury Michon — Rôti de Poulet - 100% filet (3302740039362)
+- hache-5.jpg : Charal — Le spécial à l'oignon (3181231001732)
+- hache-15.jpg : Charal — Viande hachée 15% (3181232127714)
+- piece-boeuf.jpg : Etal Du Boucher — Faux filet de boeuf charolais (20637316)
+- bacon.jpg : Herta — Bacon 15T - 150g (3154230040286)
+- pates.jpg : Ebro Foods, Panzani — Spaghetti qualité supérieure 500g (3038350015006)
+- riz.jpg : Taureau Ailé — Taureau aile doypack basmati nature 220g (3760341070601)
+- cafe-paquet.jpg : Carte Noire — Café l'Iconique arôme intense et goût unique (8000070200302)
+- miel.jpg : Lune de Miel — Miel de Fleurs BIO liquide Doseur 500g (3088540255279)
+- beans.jpg : H J Heinz Foods UK Ltd — Beanz in a rich tomato sauce (5000157024671)
+- hp.jpg : HP — HP Sauce (5000111047517)
+- sauce-frites.jpg : Brets — Chips Saveur Sauce Pommes Frites (3497917002352)
+- americaine.jpg : Bénédicta — Sauce américaine à la tomate (3660603000189)
+- huile.jpg : Lesieur — Huile Cœur de Tournesol (3265479556008)
+- chips.jpg : Lay's — Cuites au four nature (3168930002987)
+- bonbons.jpg : Haribo — Tagada (3103220044544)
+- chocolat.jpg : Cadbury — Dairy Milk (7622300845759)
+- biscuits.jpg : McVitie's — Digestives The ORIGINAL (5000168036755)
+- the-sachets.jpg : Taylors of Harrogate — Yorkshire Tea 80 Tea Bags (5010357112061)
+- bonbonne.jpg : Which tap to use: pink or florescent green? — Wayan Vota — by-nc-sa 2.0 — https://www.flickr.com/photos/42925588@N00/10475948166
+- medicaments.jpg : ARASAAC 8163 (medicine) — Sergio Palao, ARASAAC — CC BY-NC-SA 4.0
+- colis.jpg : ARASAAC 38946 (parcel) — Sergio Palao, ARASAAC — CC BY-NC-SA 4.0
+- courses-recup.jpg : ARASAAC 27616 (shopping bag) — Sergio Palao, ARASAAC — CC BY-NC-SA 4.0
+- mal.jpg : ARASAAC 2367 (pain) — Sergio Palao, ARASAAC — CC BY-NC-SA 4.0
+- malade.jpg : ARASAAC 3308 (sick) — Sergio Palao, ARASAAC — CC BY-NC-SA 4.0
+- coucher.jpg : ARASAAC 4553 (go to bed) — Sergio Palao, ARASAAC — CC BY-NC-SA 4.0
+- vetements.jpg : ARASAAC 7233 (clothes) — Sergio Palao, ARASAAC — CC BY-NC-SA 4.0
+- chaussons.jpg : ARASAAC 2620 (slippers) — Sergio Palao, ARASAAC — CC BY-NC-SA 4.0
+- chargeur.jpg : ARASAAC 27651 (charger) — Sergio Palao, ARASAAC — CC BY-NC-SA 4.0
+- film.jpg : ARASAAC 2782 (watch television) — Sergio Palao, ARASAAC — CC BY-NC-SA 4.0
+- coiffeur.jpg : ARASAAC 2849 (hairdresser) — Sergio Palao, ARASAAC — CC BY-NC-SA 4.0
+- sortir.jpg : ARASAAC 29951 (go for a walk) — Sergio Palao, ARASAAC — CC BY-NC-SA 4.0
+- appeler.jpg : ARASAAC 6518 (phone call) — Sergio Palao, ARASAAC — CC BY-NC-SA 4.0
+- medecin.jpg : ARASAAC 2467 (doctor) — Sergio Palao, ARASAAC — CC BY-NC-SA 4.0
