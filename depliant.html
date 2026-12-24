@@ -7,45 +7,48 @@
   <link rel="icon" href="icone-lui-180.png">
   <style>
     @font-face { font-family: 'Lexend'; src: url('polices/lexend.woff2') format('woff2'); font-weight: 100 900; font-display: block; }
-    @page { size: A4 portrait; margin: 0; }
-    :root { --encre: #1a1916; --encre-2: #5f5a51; --trait: #e4e0d8; --accent: #237a57; --accent-doux: #ddefe5; }
+    @page { size: A4 landscape; margin: 0; }
     * { box-sizing: border-box; }
     html, body { margin: 0; }
-    body { background: #d9d5cc; color: var(--encre); font-family: 'Lexend', -apple-system, 'Segoe UI', sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { background: #d9d5cc; color: #1a1916; font-family: 'Lexend', -apple-system, 'Segoe UI', sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+      --accent: #237a57; --accent-doux: #ddefe5; --encre-2: #5f5a51; --trait: #e4e0d8; }
 
-    .outils { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 12px 16px; background: #1a1916; color: #fff; font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 14px; }
-    .outils button { min-height: 44px; padding: 0 22px; border: 0; border-radius: 999px; background: #fff; color: #1a1916; font: 600 16px -apple-system, 'Segoe UI', sans-serif; cursor: pointer; }
-    .scene { padding: 20px 14px 40px; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+    .outils { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 12px 16px; background: #1a1916; color: #fff; font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 13px; text-align: center; flex-wrap: wrap; }
+    .outils button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: #fff; color: #1a1916; font: 600 15px -apple-system, 'Segoe UI', sans-serif; cursor: pointer; }
+    .outils small { color: #c9c4ba; max-width: 520px; }
+    .scene { padding: 18px 12px 36px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
 
-    .feuille { position: relative; width: 210mm; height: 297mm; padding: 14mm 15mm; display: flex; flex-direction: column; background: #fff; zoom: var(--zoom, 1); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.18); }
-    .feuille::before { content: ''; position: absolute; inset: 7mm; border: 0.6mm solid var(--accent); border-radius: 6mm; pointer-events: none; }
+    .feuille { width: 297mm; height: 210mm; display: flex; background: #fff; zoom: var(--zoom, 1); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.18); }
+    .volet { width: 99mm; height: 210mm; padding: 12mm 9mm; display: flex; flex-direction: column; position: relative; }
+    .volet + .volet { border-left: 0.3mm dashed #cfcabf; }
     .ic { width: 1em; height: 1em; }
 
-    .tete { display: flex; align-items: center; gap: 6mm; }
-    .tete img { width: 22mm; height: 22mm; border-radius: 5mm; }
-    .tete h1 { margin: 0; font-size: 34pt; font-weight: 700; color: var(--accent); letter-spacing: -0.02em; line-height: 1; }
-    .tete p { margin: 2mm 0 0; font-size: 14pt; color: var(--encre-2); }
+    .cover { background: var(--accent); color: #fff; align-items: center; text-align: center; justify-content: center; }
+    .cover .logo { width: 34mm; height: 34mm; border-radius: 9mm; background: #fff; display: flex; align-items: center; justify-content: center; margin-bottom: 9mm; }
+    .cover .logo img { width: 26mm; height: 26mm; border-radius: 6mm; }
+    .cover h1 { margin: 0; font-size: 30pt; font-weight: 700; letter-spacing: -0.02em; }
+    .cover .slogan { margin: 4mm 0 0; font-size: 14pt; opacity: 0.95; }
+    .cover .ouvre { position: absolute; bottom: 12mm; left: 0; right: 0; font-size: 12pt; font-weight: 600; opacity: 0.95; }
 
-    .accroche { margin: 9mm 0 0; padding: 6mm 7mm; border-radius: 5mm; background: var(--accent-doux); color: var(--accent); font-size: 19pt; font-weight: 600; text-align: center; line-height: 1.25; }
+    .dos { align-items: center; text-align: center; justify-content: center; }
+    .dos img { width: 20mm; height: 20mm; border-radius: 5mm; margin-bottom: 7mm; }
+    .dos .coeur { font-size: 17pt; font-style: italic; color: var(--accent); font-weight: 600; line-height: 1.3; }
+    .dos small { margin-top: 6mm; font-size: 11pt; color: var(--encre-2); }
 
-    .soustitre { margin: 10mm 0 4mm; font-size: 15pt; font-weight: 700; color: var(--encre); display: flex; align-items: center; gap: 2.5mm; }
-    .soustitre .ic { color: var(--accent); }
+    .hero { justify-content: center; }
+    .hero .grand { font-size: 26pt; font-weight: 700; color: var(--accent); line-height: 1.15; }
+    .hero .sous { margin-top: 5mm; font-size: 15pt; color: #1a1916; line-height: 1.3; }
+    .hero .note { margin-top: auto; font-size: 11pt; color: var(--encre-2); line-height: 1.4; }
 
-    .onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
-    .ong { padding: 6mm; border: 0.4mm solid var(--trait); border-radius: 5mm; }
-    .ong .haut { display: flex; align-items: center; gap: 3mm; font-size: 16pt; font-weight: 700; color: var(--accent); }
-    .ong .haut .ic { width: 9mm; height: 9mm; }
-    .ong p { margin: 3mm 0 0; font-size: 12.5pt; color: var(--encre); line-height: 1.35; }
-
-    .blocs { display: flex; flex-direction: column; gap: 4mm; }
-    .bloc { display: flex; align-items: flex-start; gap: 5mm; padding: 5mm 6mm; border: 0.4mm solid var(--trait); border-radius: 5mm; }
-    .bloc .rond { flex: 0 0 auto; width: 13mm; height: 13mm; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--accent-doux); color: var(--accent); }
-    .bloc .rond .ic { width: 7mm; height: 7mm; }
-    .bloc h3 { margin: 0 0 1.5mm; font-size: 14pt; font-weight: 700; }
-    .bloc p { margin: 0; font-size: 12pt; color: var(--encre); line-height: 1.4; }
-    .bloc b { color: var(--accent); font-weight: 700; }
-
-    .pied { margin-top: auto; padding-top: 7mm; text-align: center; font-size: 17pt; font-style: italic; color: var(--accent); }
+    .titre { display: flex; align-items: center; gap: 2.5mm; font-size: 14pt; font-weight: 700; color: var(--accent); margin: 0 0 5mm; }
+    .titre .ic { width: 7mm; height: 7mm; }
+    .item { display: flex; align-items: flex-start; gap: 3mm; margin-bottom: 4.5mm; }
+    .item .rond { flex: 0 0 auto; width: 9mm; height: 9mm; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--accent-doux); color: var(--accent); }
+    .item .rond .ic { width: 5mm; height: 5mm; }
+    .item h3 { margin: 0 0 0.8mm; font-size: 11.5pt; font-weight: 700; }
+    .item p { margin: 0; font-size: 10pt; color: #1a1916; line-height: 1.32; }
+    .item b { color: var(--accent); font-weight: 700; }
+    .sep { margin: 3mm 0 5mm; border: 0; border-top: 0.3mm solid var(--trait); }
 
     @media print {
       body { background: #fff; }
@@ -57,48 +60,62 @@
   </style>
 </head>
 <body>
-  <div class="outils"><button type="button" id="imprimer">🖨️ Print (A4, double-sided)</button></div>
+  <div class="outils">
+    <button type="button" id="imprimer">🖨️ Print</button>
+    <small>Print on A4, <b>landscape</b>, double-sided (flip on short edge), then fold in three.</small>
+  </div>
   <div class="scene">
-    <main class="feuille">
-      <div class="tete">
+    <section class="feuille">
+      <div class="volet hero">
+        <div class="grand">Tap a picture.</div>
+        <div class="sous">Your family gets the message right away.</div>
+        <div class="note">The clock and today's date are always shown at the top of the screen.</div>
+      </div>
+      <div class="volet dos">
         <img src="icone-lui-512.png" alt="">
-        <div><h1>Rikki App</h1><p>Your family, one tap away.</p></div>
+        <div class="coeur">Your family is always close. ❤️</div>
+        <small>A simple guide to Rikki's app.</small>
       </div>
-      <div class="accroche">Tap a picture.<br>Your family gets the message right away.</div>
-      <h2 class="soustitre"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg> The four buttons at the bottom</h2>
-      <div class="onglets">
-        <div class="ong"><div class="haut"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>Home</div><p>What you need <b>right now</b> — water, toilet paper, medicine, a parcel. Tap it and the family is told.</p></div>
-        <div class="ong"><div class="haut"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>Shopping</div><p>Tap the pictures of what <b>we need to buy</b>. They go on the shopping list.</p></div>
-        <div class="ong"><div class="haut"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>My list</div><p>See everything that is <b>on the shopping list</b> so far.</p></div>
-        <div class="ong"><div class="haut"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg>For later</div><p>Keep <b>ideas and places</b> for another day. You can also take a photo.</p></div>
+      <div class="volet cover">
+        <div class="logo"><img src="icone-lui-512.png" alt=""></div>
+        <h1>Rikki App</h1>
+        <div class="slogan">Your family,<br>one tap away.</div>
+        <div class="ouvre">Open me to see how it works →</div>
       </div>
-      <h2 class="soustitre"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> At the top of the screen</h2>
-      <div class="onglets">
-        <div class="ong"><div class="haut"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>Voice</div><p>Everything you tap is <b>read out loud</b>. Tap to turn it on or off.</p></div>
-        <div class="ong"><div class="haut"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>Size</div><p>Make everything <b>bigger or smaller</b> — tap until it feels right.</p></div>
-      </div>
-      <p class="pied">The clock and today's date are always shown up top. 🕊️</p>
-    </main>
+    </section>
 
-    <main class="feuille">
-      <h2 class="soustitre" style="margin-top:2mm"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> How it works, step by step</h2>
-      <div class="blocs">
-        <div class="bloc"><div class="rond"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg></div><div><h3>You need something now</h3><p>On <b>Home</b>, tap the picture. You will see <b>“The family has been told”</b>, then who is coming to help.</p></div></div>
-        <div class="bloc"><div class="rond"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/></svg></div><div><h3>A message for you</h3><p>A big card pops up and is <b>read out loud</b>. When you have seen it, tap <b>Done</b>.</p></div></div>
-        <div class="bloc"><div class="rond"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div><div><h3>A reminder</h3><p>Time for your medicine or something else? A reminder appears. Tap <b>Done</b> once you have done it.</p></div></div>
-        <div class="bloc"><div class="rond"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg></div><div><h3>Today and tomorrow</h3><p>Your plans show at the top. <b>Tap one</b> to hear it out loud.</p></div></div>
-        <div class="bloc"><div class="rond"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><div><h3>Who is away</h3><p>When someone in the family is <b>travelling</b>, you can see it on the Home screen.</p></div></div>
-        <div class="bloc"><div class="rond"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div><div><h3>Show what you mean</h3><p>In <b>For later</b>, tap <b>Take a photo</b> to show the family exactly what you want.</p></div></div>
+    <section class="feuille">
+      <div class="volet">
+        <h2 class="titre"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg> The buttons at the bottom</h2>
+        <div class="item"><div class="rond"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg></div><div><h3>Home</h3><p>What you need <b>right now</b>: water, toilet paper, medicine, a parcel. The family is told.</p></div></div>
+        <div class="item"><div class="rond"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></div><div><h3>Shopping</h3><p>Tap the pictures of what <b>we need to buy</b>.</p></div></div>
+        <div class="item"><div class="rond"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg></div><div><h3>My list</h3><p>See what is <b>on the shopping list</b> so far.</p></div></div>
+        <div class="item"><div class="rond"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg></div><div><h3>For later</h3><p>Keep <b>ideas, places</b> and photos for another day.</p></div></div>
       </div>
-      <p class="pied">Your family is always close. ❤️</p>
-    </main>
+      <div class="volet">
+        <h2 class="titre"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> At the top</h2>
+        <div class="item"><div class="rond"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></div><div><h3>Voice</h3><p>Everything you tap is <b>read out loud</b>. Tap to turn on or off.</p></div></div>
+        <div class="item"><div class="rond"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg></div><div><h3>Size</h3><p>Make everything <b>bigger or smaller</b>.</p></div></div>
+        <hr class="sep">
+        <h2 class="titre"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/></svg> Messages & reminders</h2>
+        <div class="item"><div class="rond"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/></svg></div><div><h3>A message</h3><p>A big card pops up, read out loud. Tap <b>Done</b> when seen.</p></div></div>
+        <div class="item"><div class="rond"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div><div><h3>A reminder</h3><p>Medicine or more: a reminder appears. Tap <b>Done</b> when done.</p></div></div>
+      </div>
+      <div class="volet">
+        <h2 class="titre"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> How it works</h2>
+        <div class="item"><div class="rond"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg></div><div><h3>You need something now</h3><p>Tap it on <b>Home</b>. You see <b>“The family has been told”</b>, then who is coming.</p></div></div>
+        <div class="item"><div class="rond"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg></div><div><h3>Today & tomorrow</h3><p>Your plans show at the top. <b>Tap one</b> to hear it.</p></div></div>
+        <div class="item"><div class="rond"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><div><h3>Who is away</h3><p>See who in the family is <b>travelling</b>.</p></div></div>
+        <div class="item"><div class="rond"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div><div><h3>Show what you mean</h3><p>In <b>For later</b>, tap <b>Take a photo</b>.</p></div></div>
+      </div>
+    </section>
   </div>
   <script>
     document.getElementById('imprimer').onclick = () => window.print();
-    // À l'écran, chaque page A4 rétrécit pour tenir dans la largeur (téléphone compris). À l'impression : taille réelle.
+    // À l'écran, chaque page A4 paysage rétrécit pour tenir dans la largeur (téléphone compris). À l'impression : taille réelle.
     function ajuster() {
       const largeur = document.querySelector('.scene').clientWidth;
-      const zoom = Math.min(1, largeur / (210 * 96 / 25.4)).toFixed(3);
+      const zoom = Math.min(1, largeur / (297 * 96 / 25.4)).toFixed(3);
       document.querySelectorAll('.feuille').forEach(f => f.style.setProperty('--zoom', zoom));
     }
     ajuster();
