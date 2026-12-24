@@ -109,7 +109,7 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
   await lui.waitForSelector('#confirmation:not([hidden]) img.visuel');
   verifier(true, 'lui : photo prise → confirmation avec la photo');
   await lui.click('#c-ok');
-  await lui.click('[data-liste="chaussons"]');
+  await lui.click('[data-liste="mer"]');
   await attendre(800);
   await lui.screenshot({ path: sortie + '/lui-plus-tard.png', fullPage: true });
 

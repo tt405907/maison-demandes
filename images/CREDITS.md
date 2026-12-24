@@ -73,3 +73,6 @@ Photos de produits : Open Food Facts, Open Beauty Facts, Open Products Facts (CC
 - banque.jpg : ARASAAC 3062 — Sergio Palao, ARASAAC — CC BY-NC-SA 4.0
 - taxi.jpg : ARASAAC 2580 — Sergio Palao, ARASAAC — CC BY-NC-SA 4.0
 - ubaldi.jpg : tuile texte faite pour l'appli
+- mer.jpg : ARASAAC 2925 — Sergio Palao, ARASAAC — CC BY-NC-SA 4.0
+- bateau.jpg : ARASAAC 6932 — Sergio Palao, ARASAAC — CC BY-NC-SA 4.0
+- villa-verde.jpg : tuile texte faite pour l'appli
