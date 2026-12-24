@@ -409,10 +409,13 @@ function envoyer_(n) {
     message: n.message,
     priority: n.priorite || 3,
   };
-  const lien = reglage_('LIEN_FAMILLE');
-  if (lien) corps.click = lien;
+  const lien = String(reglage_('LIEN_FAMILLE') || '').trim();
+  if (/^https:\/\//i.test(lien)) corps.click = lien;
   try {
-    UrlFetchApp.fetch('https://ntfy.sh/', { method: 'post', contentType: 'application/json', payload: JSON.stringify(corps), muteHttpExceptions: true });
+    const r = UrlFetchApp.fetch('https://ntfy.sh/', { method: 'post', contentType: 'application/json', payload: JSON.stringify(corps), muteHttpExceptions: true });
+    const code = r.getResponseCode();
+    if (code >= 400) console.error('ntfy a refusé (' + code + ') : ' + r.getContentText());
+    else console.log('ntfy : envoyé (' + code + ')' + (corps.click ? ', avec lien famille' : ', sans lien'));
   } catch (err) {
     console.error('ntfy : ' + err);
   }
