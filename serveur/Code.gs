@@ -34,7 +34,8 @@ const REGLAGES_DEFAUT = [
   ['ID_BONBONNE_COURSES', 'bonbonne-achat', 'Produit ajouté aux courses quand la réserve est basse'],
   ['STOCK_BONBONNES', 2, 'Bonbonnes pleines en réserve (mis à jour par l\'appli)'],
   ['SEUIL_BONBONNES', 1, 'En dessous ou égal à ce nombre, la bonbonne passe dans les courses'],
-  ['AGENDA', '', 'Lien public d\'un calendrier Apple (webcal://…) : ses rendez-vous s\'affichent dans l\'appli. Facultatif.'],
+  ['CATALOGUE_VERSION', 0, 'Version du catalogue de l\'appli déjà reportée dans l\'onglet Catalogue (mis à jour par l\'appli)'],
+  ['AGENDA', '','Lien public d\'un calendrier Apple (webcal://…) : ses rendez-vous s\'affichent dans l\'appli. Facultatif.'],
 ];
 
 const TYPES = ['maintenant', 'courses', 'envie', 'message'];
@@ -46,7 +47,7 @@ const FUSEAU = 'Europe/Paris';
 // ---------------------------------------------------------------- Installation
 
 function installer() {
-  Object.keys(ONGLETS).forEach(nom => feuille_(nom));
+  Object.keys(ONGLETS).forEach(nom => { feuille_(nom); completerEntetes_(nom); });
   const reglages = feuille_('Reglages');
   const existants = lireTable_('Reglages').map(r => r.cle);
   REGLAGES_DEFAUT.filter(r => existants.indexOf(r[0]) < 0).forEach(r => reglages.appendRow(r));
@@ -96,6 +97,7 @@ const ACTIONS = {
   agenda: p => reglerAgenda_(p.lien),
   abonner: p => abonner_(p),
   desabonner: p => desabonner_(p.jeton),
+  completerCatalogue: p => completerCatalogue_(p),
   creerCompte: p => creerCompte_(p),
   connexion: p => connexion_(p),
   deconnexion: p => deconnexion_(p.session),
@@ -210,6 +212,7 @@ function etat_() {
     famille: lireTable_('Famille').filter(f => f.prenom).map(f => ({ prenom: f.prenom, statut: f.statut, maj: iso_(f.maj) })),
     agenda: agenda_(),
     agendaLien: !!reglage_('AGENDA'),
+    catalogueVersion: Number(reglage_('CATALOGUE_VERSION')) || 0,
     abonnes: lireTable_('Abonnes').filter(a => a.jeton).map(a => ({ prenom: a.prenom, appareil: a.appareil })),
     comptes: lireTable_('Comptes').filter(c => c.prenom).map(c => String(c.prenom)).sort((a, b) => a.localeCompare(b)),
     push: !!PropertiesService.getScriptProperties().getProperty('FCM_COMPTE_SERVICE'),
@@ -303,6 +306,50 @@ function initCatalogue_(items) {
     return entetes.map(c => (o[c] === undefined ? '' : o[c]));
   }).filter(l => l[entetes.indexOf('id')]);
   feuille_('Catalogue').getRange(2, 1, lignes.length, entetes.length).setValues(lignes);
+}
+
+// Met le catalogue du Sheet à niveau avec celui de l'appli (une fois par version de catalogue), sans rien écraser :
+// produits manquants ajoutés, groupe et photo remplis seulement s'ils sont vides, anciennes tuiles remplacées par un groupe cachées
+// (seulement si la famille ne leur a pas mis de photo).
+function completerCatalogue_(p) {
+  const version = Number(p.version) || 0;
+  if (!version || version <= (Number(reglage_('CATALOGUE_VERSION')) || 0)) return;
+  completerEntetes_('Catalogue');
+  const existants = {};
+  lireTable_('Catalogue').forEach(i => { if (i.id) existants[String(i.id)] = i; });
+  const entetes = entetes_('Catalogue');
+  const nouvelles = [];
+  (p.items || []).filter(i => i.type === 'courses' && i.id).forEach(i => {
+    const e = existants[String(i.id)];
+    if (!e) {
+      const o = { id: String(i.id).toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40), type: i.type, cat: texteCourt_(i.cat, 30),
+        emoji: texteCourt_(i.emoji, 16), image: imageValide_(i.image), fr: texteCourt_(i.fr, 80), en: texteCourt_(i.en, 80),
+        urgent: false, actif: true, groupe: texteCourt_(i.groupe, 30) };
+      if (o.id) nouvelles.push(entetes.map(c => (o[c] === undefined ? '' : o[c])));
+      return;
+    }
+    const modif = {};
+    if (i.groupe && !e.groupe) modif.groupe = texteCourt_(i.groupe, 30);
+    if (i.image && !e.image) modif.image = imageValide_(i.image);
+    if (Object.keys(modif).length) modifier_('Catalogue', e._ligne, modif);
+  });
+  if (nouvelles.length) {
+    const f = feuille_('Catalogue');
+    f.getRange(f.getLastRow() + 1, 1, nouvelles.length, entetes.length).setValues(nouvelles);
+  }
+  (p.remplaces || []).forEach(id => {
+    const e = existants[String(id)];
+    if (e && !e.image && (e.actif === '' || vrai_(e.actif))) modifier_('Catalogue', e._ligne, { actif: false });
+  });
+  ecrireReglage_('CATALOGUE_VERSION', version);
+}
+
+// Ajoute à droite les colonnes apparues depuis la création du Sheet (ex. : « groupe » dans Catalogue).
+function completerEntetes_(nom) {
+  const f = feuille_(nom);
+  const presentes = entetes_(nom);
+  const manquantes = ONGLETS[nom].filter(c => presentes.indexOf(c) < 0);
+  if (manquantes.length) f.getRange(1, presentes.length + 1, 1, manquantes.length).setValues([manquantes]).setFontWeight('bold');
 }
 
 function enregistrerCatalogue_(i) {

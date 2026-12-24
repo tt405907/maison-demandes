@@ -299,4 +299,43 @@ test('comptes : création, prénom unique, connexion avec le code, blocage aprè
   assert.ok(/session/.test(appel({ action: 'etat', session: sTheo }).erreur), 'session fermée');
   notifs();
 });
+test('catalogue : un vieux Sheet (sans colonne groupe) est complété une fois, sans rien écraser', () => {
+  let m = null;
+  const g = creerGAS({ charger: () => m, sauver: x => { m = x; } });
+  m = g.etat;
+  const s = () => g.executer(code);
+  s().installer();
+  // Sheet créé avant les groupes : pas de colonne « groupe », anciennes tuiles uniques.
+  m.feuilles.Catalogue = [
+    ['id', 'type', 'cat', 'emoji', 'image', 'fr', 'en', 'urgent', 'actif'],
+    ['soda', 'courses', 'boire', '🥤', '', 'Soda', 'Soda', false, true],
+    ['beurre', 'courses', 'frais', '🧈', 'p_photo1', 'Beurre', 'Butter', false, true],
+    ['fromage', 'courses', 'frais', '🧀', '', 'Fromage', 'Cheese', false, true],
+    ['lait', 'courses', 'frais', '🥛', '', 'Lait', 'Milk', false, true],
+    ['coca', 'courses', 'boire', '🥤', 'p_coca', 'Coca maison', 'Coke', false, true],
+    ['jus', 'courses', 'boire', '🧃', '', 'Jus', 'Juice', false, true],
+  ];
+  const a = (corps) => JSON.parse(s().doPost({ postData: { contents: JSON.stringify(Object.assign({ k: m.props.CLE }, corps)) } }).getContent());
+  let r = a({ action: 'etat' });
+  assert.strictEqual(r.catalogueVersion, 0);
+  const remplaces = ['soda', 'poulet', 'viande', 'fromage', 'beurre', 'pain'];
+  r = a({ action: 'completerCatalogue', version: 2, items: CATALOGUE, remplaces });
+  assert.ok(m.feuilles.Catalogue[0].includes('groupe'), 'colonne groupe ajoutée');
+  const item = id => r.catalogue.find(i => i.id === id);
+  assert.strictEqual(item('lait').groupe, 'lait');
+  assert.strictEqual(item('lait').image, 'images/lait.jpg', 'photo remplie car vide');
+  assert.strictEqual(item('coca').image, 'p_coca', 'photo de la famille gardée');
+  assert.strictEqual(item('coca').fr, 'Coca maison', 'nom de la famille gardé');
+  assert.strictEqual(item('coca').groupe, 'sodas');
+  for (const id of ['lait-entier', 'ribs', 'gigot', 'frites-surgelees', 'sprite', 'baguette']) assert.ok(item(id), id + ' ajouté');
+  assert.strictEqual(item('ribs').groupe, 'porc');
+  assert.strictEqual(item('soda').actif, false, 'ancienne tuile remplacée : cachée');
+  assert.strictEqual(item('fromage').actif, false);
+  assert.strictEqual(item('beurre').actif, true, 'ancienne tuile avec une photo de la famille : gardée');
+  assert.strictEqual(item('jus').actif, true, 'produit hors liste : pas touché');
+  assert.strictEqual(r.catalogueVersion, 2);
+  const nb = r.catalogue.length;
+  r = a({ action: 'completerCatalogue', version: 2, items: CATALOGUE, remplaces });
+  assert.strictEqual(r.catalogue.length, nb, 'une seule fois par version');
+});
 console.log(`\n${ok} tests réussis`);

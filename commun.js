@@ -604,6 +604,10 @@ const App = (() => {
         // Premier démarrage : on remplit le catalogue du Google Sheet avec celui par défaut.
         j = await appel({ action: 'initCatalogue', items: CATALOGUE_DEFAUT });
       }
+      if ((j.catalogueVersion || 0) < CATALOGUE_VERSION) {
+        // Nouveaux produits ou groupes dans l'appli : on complète le Sheet une fois (le serveur ne refait rien ensuite).
+        j = await appel({ action: 'completerCatalogue', version: CATALOGUE_VERSION, items: CATALOGUE_DEFAUT, remplaces: CATALOGUE_REMPLACES, session: '' });
+      }
       if (avant === ecritures) recevoir(j);
     } catch (e) {
       if (/session/.test(e.message)) return sessionPerdue();
