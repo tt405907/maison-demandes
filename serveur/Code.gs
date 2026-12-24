@@ -163,11 +163,12 @@ function nouvelleDemande_(p) {
   const urgent = vrai_(item.urgent);
   ajouterDemande_({ id: p.id, type: item.type, element: item.id, emoji: item.emoji, image: item.image, fr: item.fr, en: item.en, urgent: urgent, de: de });
 
-  const l = item.emoji + ' ' + libelle_(item);
+  // Notifications sans emoji : un titre écrit en entier, le texte seul en dessous.
+  const l = libelle_(item);
   if (item.type === 'maintenant') {
-    envoyer_({ titre: (urgent ? '🚨 ' : '') + reglage_('NOM'), message: l, priorite: urgent ? 5 : 4 });
+    envoyer_({ titre: titreNom_(urgent ? 'URGENT' : 'from Family'), message: l, priorite: urgent ? 5 : 4 });
   } else if (!de) {
-    envoyer_({ titre: item.type === 'courses' ? texte_('🛒 Ajouté aux courses', '🛒 Added to shopping') : texte_('⭐ Pour plus tard', '⭐ For later'), message: l, priorite: 2 });
+    envoyer_({ titre: titreNom_(item.type === 'courses' ? texte_('Courses', 'Shopping') : texte_('Pour plus tard', 'For later')), message: l, priorite: 2 });
   }
 
   if (String(item.id) === String(reglage_('ID_BONBONNE'))) bonbonneUtilisee_();
@@ -189,7 +190,7 @@ function bonbonneUtilisee_() {
   if (!achat || dejaDansLaListe) return;
   ajouterDemande_({ id: 'auto-' + aleatoire_(8), type: 'courses', element: achat.id, emoji: achat.emoji, image: achat.image, fr: achat.fr, en: achat.en, de: 'auto' });
   envoyer_({
-    titre: texte_('🚰 Réserve de bonbonnes basse', '🚰 Water bottles running low'),
+    titre: texte_('Réserve de bonbonnes basse', 'Water bottles running low'),
     message: texte_('Plus que ' + stock + ' en réserve : ajouté aux courses.', 'Only ' + stock + ' left: added to shopping.'),
     priorite: 3,
   });
@@ -199,7 +200,7 @@ function photoLibre_(p) {
   if (!p.id || lireTable_('Demandes').some(d => String(d.id) === String(p.id))) return;
   const photoId = enregistrerPhoto_(p.data);
   ajouterDemande_({ id: p.id, type: 'envie', element: 'photo', emoji: '📷', image: photoId, fr: 'Photo', en: 'Photo' });
-  envoyer_({ titre: texte_('📷 Nouvelle envie en photo', '📷 New photo wish'), message: texte_('À voir dans l\'appli Famille', 'See the Family app'), priorite: 3 });
+  envoyer_({ titre: titreNom_(texte_('Nouvelle envie en photo', 'New photo wish')), message: texte_('À voir dans l\'appli Famille', 'See the Family app'), priorite: 3 });
 }
 
 function changerStatut_(p) {
@@ -210,13 +211,13 @@ function changerStatut_(p) {
   if (p.par) modif.par = texteCourt_(p.par, 30);
   modifier_('Demandes', d._ligne, modif);
 
-  const l = d.emoji + ' ' + libelle_(d);
+  const l = libelle_(d);
   // Prévenir les autres qu'une personne s'en occupe, pour ne pas venir à trois.
   if (d.type === 'maintenant' && p.statut === 'vu' && d.statut === 'nouveau') {
-    envoyer_({ titre: texte_('✅ ' + p.par + ' s\'en occupe', '✅ ' + p.par + ' is on it'), message: l, priorite: 2, sauf: p.par });
+    envoyer_({ titre: texte_(p.par + ' s\'en occupe', p.par + ' is on it'), message: l, priorite: 2, sauf: p.par });
   }
   if (d.type === 'maintenant' && p.statut === 'annule' && d.statut === 'nouveau') {
-    envoyer_({ titre: texte_('↩️ Annulé', '↩️ Cancelled'), message: l, priorite: 3 });
+    envoyer_({ titre: titreNom_(texte_('Annulé', 'Cancelled')), message: l, priorite: 3 });
   }
 }
 
@@ -282,8 +283,8 @@ function messageLu_(p) {
   const m = lireTable_('Messages').find(x => String(x.id) === String(p.id));
   if (!m || vrai_(m.lu)) return;
   modifier_('Messages', m._ligne, { lu: true, lu_le: new Date() });
-  envoyer_({ titre: texte_('👍 ' + reglage_('NOM') + ' a vu ton message', '👍 ' + reglage_('NOM') + ' saw your message'),
-    message: (m.de ? m.de + ' : ' : '') + m.emoji + ' ' + libelle_(m), priorite: 2 });
+  envoyer_({ titre: texte_(reglage_('NOM') + ' a vu ton message', reglage_('NOM') + ' saw your message'),
+    message: (m.de ? m.de + ' : ' : '') + libelle_(m), priorite: 2 });
 }
 
 // ---------------------------------------------------------------- Rappels (médicaments, rendez-vous…)
@@ -354,13 +355,13 @@ function tacheReguliere() {
     if (d.statut !== 'nouveau') return;
     const relances = Number(d.relances) || 0;
     const age = Date.now() - new Date(d.date).getTime();
-    const l = d.emoji + ' ' + libelle_(d);
+    const l = libelle_(d);
     if (d.type === 'maintenant' && relances < max && age >= delai * (relances + 1)) {
-      envoyer_({ titre: texte_('⏰ Toujours en attente — ', '⏰ Still waiting — ') + reglage_('NOM'), message: l, priorite: vrai_(d.urgent) ? 5 : 4 });
+      envoyer_({ titre: titreNom_(texte_('Toujours en attente', 'Still waiting')), message: l, priorite: vrai_(d.urgent) ? 5 : 4 });
       modifier_('Demandes', d._ligne, { relances: relances + 1 });
     }
     if (d.type === 'rappel' && relances === 0 && age >= delaiRappel) {
-      envoyer_({ titre: texte_('⏰ Rappel pas encore fait', '⏰ Reminder not done yet'), message: l, priorite: 4 });
+      envoyer_({ titre: titreNom_(texte_('Rappel pas encore fait', 'Reminder not done yet')), message: l, priorite: 4 });
       modifier_('Demandes', d._ligne, { relances: 1 });
     }
   });
@@ -371,8 +372,8 @@ function resumeDuSoir() {
   const courses = lireTable_('Demandes').filter(d => d.type === 'courses' && (d.statut === 'nouveau' || d.statut === 'vu'));
   if (courses.length) {
     envoyer_({
-      titre: texte_('🛒 Courses à faire (' + courses.length + ')', '🛒 Shopping to do (' + courses.length + ')'),
-      message: courses.map(d => d.emoji + ' ' + libelle_(d)).join('\n'),
+      titre: texte_('Courses à faire (' + courses.length + ')', 'Shopping to do (' + courses.length + ')'),
+      message: courses.map(d => libelle_(d)).join('\n'),
       priorite: 3,
     });
   }
@@ -414,6 +415,9 @@ function envoyer_(n) {
   envoyerNtfy_(n);
 }
 
+// Titre « Rikki · from Family » : son prénom puis le contexte, en toutes lettres.
+function titreNom_(suite) { return reglage_('NOM') + ' · ' + suite; }
+
 function envoyerNtfy_(n) {
   const corps = {
     topic: PropertiesService.getScriptProperties().getProperty('TOPIC'),
@@ -439,7 +443,7 @@ function abonner_(p) {
   const existant = lireTable_('Abonnes').find(a => a.jeton === jeton);
   const ligne = { jeton: jeton, prenom: String(p.prenom || ''), appareil: String(p.appareil || ''), date: new Date() };
   if (existant) modifier_('Abonnes', existant._ligne, ligne); else ajouter_('Abonnes', ligne);
-  if (p.essai) envoyerPush_({ titre: texte_('✅ Notifications activées', '✅ Notifications on'), message: texte_('Cet iPhone recevra les demandes de ', 'This iPhone will get requests from ') + reglage_('NOM') + '.' }, jeton);
+  if (p.essai) envoyerPush_({ titre: texte_('Notifications activées', 'Notifications on'), message: texte_('Cet iPhone recevra les demandes de ', 'This iPhone will get requests from ') + reglage_('NOM') + '.' }, jeton);
 }
 
 function desabonner_(jeton) {
@@ -513,7 +517,7 @@ function jetonGoogle_(compte) {
 
 /** À lancer à la main depuis l'éditeur pour vérifier que les iPhones reçoivent bien. */
 function testerNotification() {
-  envoyer_({ titre: 'Test', message: '👋 ' + texte_('Les notifications marchent !', 'Notifications work!'), priorite: 4 });
+  envoyer_({ titre: 'Test', message: texte_('Les notifications marchent !', 'Notifications work!'), priorite: 4 });
 }
 
 // ---------------------------------------------------------------- Outils Sheet
