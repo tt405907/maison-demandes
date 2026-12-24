@@ -76,6 +76,9 @@ continuer ici. Aucun secret dans ce fichier : le dépôt est public (GitHub Page
   une fois, au premier chargement de la nouvelle version : colonne `groupe`, produits et groupes manquants (lait, pommes de terre,
   porc, agneau…), anciennes tuiles uniques cachées. Augmenter `CATALOGUE_VERSION` après tout ajout aux courses. Pas encore vu en vrai.
   Les anciens produits hors liste (jus, jambon, poisson, confiture, conserves) sont gardés tels quels.
+  **Fait en vrai le 24/12 au soir** : `CATALOGUE_VERSION` est passée à 2 à la réouverture de l'appli famille.
+  - **À corriger (dev)** : dans `App.rafraichir` (commun.js), si `completerCatalogue` échoue, tout le rafraîchissement échoue
+    (état jamais reçu). Le mettre dans son propre try/catch et garder l'état reçu par `etat`.
 - **(Ancien constat) Le catalogue du Sheet en ligne est ancien.**
   - Hors « For later », les tuiles n'ont pas les vraies photos du catalogue actuel : `catalogue-a-coller.txt` n'a jamais été collé.
   - On peut tout synchroniser par l'API, comme pour « For later ». Attention à ne pas écraser les photos que la famille aurait ajoutées.
