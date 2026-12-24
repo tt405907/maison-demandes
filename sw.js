@@ -1,6 +1,6 @@
 // Garde l'appli dans l'appareil pour qu'elle s'ouvre même sans réseau.
 // Réseau d'abord (toujours la dernière version), copie locale si pas de réseau.
-const CACHE = 'maison-v9';
+const CACHE = 'maison-v10';
 const FICHIERS = ['index.html', 'famille.html', 'style.css', 'catalogue.js', 'commun.js', 'installation.js', 'lui.js', 'famille.js', 'notifications.js', 'qrcode.js', 'qr.js', 'affiche.html', 'affiche.js', 'icone-lui-512.png', 'icone-famille-512.png',
   'icone-lui-180.png', 'icone-famille-180.png', 'serveur/Code.gs', 'serveur/gas-mock.js', 'polices/lexend.woff2'];
 
@@ -15,8 +15,9 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return; // le serveur Google n'est jamais mis en cache
+  // no-cache : on redemande toujours au serveur si le fichier a changé (GitHub Pages autorise sinon 10 min de vieille copie).
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' })
       .then(r => { const copie = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copie)); return r; })
       .catch(() => caches.match(e.request, { ignoreSearch: true }))
   );
