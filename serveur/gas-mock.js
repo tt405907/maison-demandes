@@ -5,6 +5,7 @@
     options = options || {};
     const etat = (options.charger && options.charger()) || { feuilles: {}, props: {} };
     const notifications = [];
+    const push = []; // messages envoyés à Firebase ; options.reponsePush(jeton) → code HTTP (200 par défaut)
     const sauver = () => options.sauver && options.sauver(etat);
 
     function Feuille(nom) {
@@ -79,8 +80,15 @@
       }) },
       LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
       ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (s) => ({ setMimeType() { return this; }, getContent: () => s }) },
-      UrlFetchApp: { fetch: (url, o) => {
+      UrlFetchApp: { fetchAll: (requetes) => requetes.map(r => services.UrlFetchApp.fetch(r.url, r)), fetch: (url, o) => {
         if (/^https:\/\/ntfy\.sh\//.test(url)) { notifications.push(JSON.parse(o.payload)); return { getResponseCode: () => 200 }; }
+        if (/^https:\/\/oauth2\.googleapis\.com\/token/.test(url)) return { getResponseCode: () => 200, getContentText: () => '{"access_token":"jeton-essai"}' };
+        if (/^https:\/\/fcm\.googleapis\.com\//.test(url)) {
+          const m = JSON.parse(o.payload).message;
+          const code = options.reponsePush ? options.reponsePush(m.token) : 200;
+          if (code === 200) push.push(m);
+          return { getResponseCode: () => code, getContentText: () => (code === 200 ? '{}' : '{"error":{"status":"NOT_FOUND"}}') };
+        }
         // Autres adresses (agenda .ics) : options.telecharger(url) → texte, sinon requête synchrone du navigateur.
         let texte = null, code = 200;
         if (options.telecharger) texte = options.telecharger(url);
@@ -96,7 +104,12 @@
         remove: (k) => { if (etat.cache) delete etat.cache[k]; },
       }) },
       ScriptApp: { getProjectTriggers: () => [], deleteTrigger() {}, newTrigger: () => constructeur },
-      Utilities: { formatDate },
+      Utilities: {
+        formatDate,
+        computeRsaSha256Signature: () => [1, 2, 3],
+        base64EncodeWebSafe: (x) => (typeof Buffer !== 'undefined' ? Buffer.from(typeof x === 'string' ? x : Uint8Array.from(x)).toString('base64')
+          : btoa(typeof x === 'string' ? unescape(encodeURIComponent(x)) : String.fromCharCode(...x))).replace(/\+/g, '-').replace(/\//g, '_'),
+      },
       Logger: { log: (m) => options.journal && options.journal(m) },
       console: { log() {}, error: (m) => options.journal && options.journal(m) },
     };
@@ -108,7 +121,7 @@
       return fabrique(...noms.map(n => services[n]));
     }
 
-    return { executer, etat, notifications };
+    return { executer, etat, notifications, push };
   }
 
   if (typeof module !== 'undefined' && module.exports) module.exports = { creerGAS };

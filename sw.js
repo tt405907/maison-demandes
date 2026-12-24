@@ -1,7 +1,7 @@
 // Garde l'appli dans l'appareil pour qu'elle s'ouvre même sans réseau.
 // Réseau d'abord (toujours la dernière version), copie locale si pas de réseau.
-const CACHE = 'maison-v6';
-const FICHIERS = ['index.html', 'famille.html', 'style.css', 'catalogue.js', 'commun.js', 'installation.js', 'lui.js', 'famille.js', 'qrcode.js', 'qr.js', 'affiche.html', 'affiche.js', 'icone-lui-512.png', 'icone-famille-512.png',
+const CACHE = 'maison-v7';
+const FICHIERS = ['index.html', 'famille.html', 'style.css', 'catalogue.js', 'commun.js', 'installation.js', 'lui.js', 'famille.js', 'notifications.js', 'qrcode.js', 'qr.js', 'affiche.html', 'affiche.js', 'icone-lui-512.png', 'icone-famille-512.png',
   'icone-lui-180.png', 'icone-famille-180.png', 'serveur/Code.gs', 'serveur/gas-mock.js', 'polices/lexend.woff2'];
 
 self.addEventListener('install', (e) => {
@@ -20,4 +20,27 @@ self.addEventListener('fetch', (e) => {
       .then(r => { const copie = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copie)); return r; })
       .catch(() => caches.match(e.request, { ignoreSearch: true }))
   );
+});
+
+// Notifications envoyées par le serveur via Firebase : { data: { titre, message, urgent } }.
+// iPhone : chaque message reçu doit afficher une notification, sinon Apple coupe l'abonnement.
+self.addEventListener('push', (e) => {
+  let j = {};
+  try { j = e.data ? e.data.json() : {}; } catch (err) { j = { data: { message: e.data && e.data.text() } }; }
+  const d = j.data || j.notification || {};
+  e.waitUntil(self.registration.showNotification(d.titre || d.title || 'Famille', {
+    body: d.message || d.body || '',
+    icon: 'icone-famille-180.png',
+    badge: 'icone-famille-180.png',
+    requireInteraction: d.urgent === '1',
+  }));
+});
+
+// Toucher la notification : on revient sur l'appli famille si elle est ouverte, sinon on l'ouvre.
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((fenetres) => {
+    const famille = fenetres.find(f => /famille\.html/.test(f.url));
+    return famille ? famille.focus() : self.clients.openWindow('famille.html');
+  }));
 });

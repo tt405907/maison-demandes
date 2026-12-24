@@ -1,7 +1,7 @@
 /**
  * Petit serveur de la famille (Google Apps Script, lié à un Google Sheet).
  * - Garde le catalogue d'images, les demandes, les messages, les rappels et les photos dans le Sheet.
- * - Envoie les notifications aux iPhones via ntfy.sh (gratuit, sans compte).
+ * - Envoie les notifications aux iPhones : Firebase (appli famille installée) et ntfy.sh en secours.
  * - Toutes les 5 minutes : relance les demandes sans réponse et déclenche les rappels.
  * - Chaque soir : résumé des courses + rangement des vieilles demandes.
  *
@@ -17,6 +17,7 @@ const ONGLETS = {
   Rappels: ['id', 'heure', 'jours', 'emoji', 'image', 'fr', 'en', 'actif'],
   Famille: ['prenom', 'statut', 'maj'],
   Photos: ['id', 'data', 'date'],
+  Abonnes: ['jeton', 'prenom', 'appareil', 'date'],
   Reglages: ['cle', 'valeur', 'explication'],
 };
 
@@ -93,6 +94,8 @@ const ACTIONS = {
   presence: p => presence_(p),
   stock: p => changerStock_(p),
   agenda: p => reglerAgenda_(p.lien),
+  abonner: p => abonner_(p),
+  desabonner: p => desabonner_(p.jeton),
 };
 
 function traiter_(p) {
@@ -141,6 +144,8 @@ function etat_() {
     famille: lireTable_('Famille').filter(f => f.prenom).map(f => ({ prenom: f.prenom, statut: f.statut, maj: iso_(f.maj) })),
     agenda: agenda_(),
     agendaLien: !!reglage_('AGENDA'),
+    abonnes: lireTable_('Abonnes').filter(a => a.jeton).map(a => ({ prenom: a.prenom, appareil: a.appareil })),
+    push: !!PropertiesService.getScriptProperties().getProperty('FCM_COMPTE_SERVICE'),
   };
 }
 
@@ -208,7 +213,7 @@ function changerStatut_(p) {
   const l = d.emoji + ' ' + libelle_(d);
   // Prévenir les autres qu'une personne s'en occupe, pour ne pas venir à trois.
   if (d.type === 'maintenant' && p.statut === 'vu' && d.statut === 'nouveau') {
-    envoyer_({ titre: texte_('✅ ' + p.par + ' s\'en occupe', '✅ ' + p.par + ' is on it'), message: l, priorite: 2 });
+    envoyer_({ titre: texte_('✅ ' + p.par + ' s\'en occupe', '✅ ' + p.par + ' is on it'), message: l, priorite: 2, sauf: p.par });
   }
   if (d.type === 'maintenant' && p.statut === 'annule' && d.statut === 'nouveau') {
     envoyer_({ titre: texte_('↩️ Annulé', '↩️ Cancelled'), message: l, priorite: 3 });
@@ -400,9 +405,16 @@ function archiver_() {
   messages.forEach(l => feuille_('Messages').deleteRow(l));
 }
 
-// ---------------------------------------------------------------- Notifications (ntfy.sh)
+// ---------------------------------------------------------------- Notifications (Firebase + ntfy.sh)
 
+// Firebase envoie directement à l'appli famille installée sur chaque iPhone (bouton « Activer » dans ⚙️ Plus).
+// ntfy reste en secours tant que tout le monde n'est pas passé à Firebase.
 function envoyer_(n) {
+  envoyerPush_(n);
+  envoyerNtfy_(n);
+}
+
+function envoyerNtfy_(n) {
   const corps = {
     topic: PropertiesService.getScriptProperties().getProperty('TOPIC'),
     title: n.titre,
@@ -419,6 +431,84 @@ function envoyer_(n) {
   } catch (err) {
     console.error('ntfy : ' + err);
   }
+}
+
+function abonner_(p) {
+  const jeton = String(p.jeton || '');
+  if (jeton.length < 20 || jeton.length > 4096) throw new Error('jeton');
+  const existant = lireTable_('Abonnes').find(a => a.jeton === jeton);
+  const ligne = { jeton: jeton, prenom: String(p.prenom || ''), appareil: String(p.appareil || ''), date: new Date() };
+  if (existant) modifier_('Abonnes', existant._ligne, ligne); else ajouter_('Abonnes', ligne);
+  if (p.essai) envoyerPush_({ titre: texte_('✅ Notifications activées', '✅ Notifications on'), message: texte_('Cet iPhone recevra les demandes de ', 'This iPhone will get requests from ') + reglage_('NOM') + '.' }, jeton);
+}
+
+function desabonner_(jeton) {
+  const a = lireTable_('Abonnes').find(x => x.jeton === String(jeton || ''));
+  if (a) feuille_('Abonnes').deleteRow(a._ligne);
+}
+
+// Compte de service Firebase : le fichier JSON collé dans Paramètres du projet → Propriétés du script → FCM_COMPTE_SERVICE.
+function compteService_() {
+  const brut = PropertiesService.getScriptProperties().getProperty('FCM_COMPTE_SERVICE');
+  if (!brut) return null;
+  try { return JSON.parse(brut); } catch (err) { console.error('FCM_COMPTE_SERVICE n\'est pas un JSON valide'); return null; }
+}
+
+function envoyerPush_(n, seulement) {
+  const compte = compteService_();
+  if (!compte) return;
+  let abonnes = lireTable_('Abonnes').filter(a => a.jeton);
+  if (seulement) abonnes = abonnes.filter(a => a.jeton === seulement);
+  if (n.sauf) abonnes = abonnes.filter(a => String(a.prenom).toLowerCase() !== String(n.sauf).toLowerCase());
+  if (!abonnes.length) return;
+  try {
+    const acces = jetonGoogle_(compte);
+    const url = 'https://fcm.googleapis.com/v1/projects/' + compte.project_id + '/messages:send';
+    const priorite = n.priorite || 3;
+    const reponses = UrlFetchApp.fetchAll(abonnes.map(a => ({
+      url: url, method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + acces }, muteHttpExceptions: true,
+      payload: JSON.stringify({ message: {
+        token: String(a.jeton),
+        data: { titre: String(n.titre || ''), message: String(n.message || ''), urgent: priorite >= 5 ? '1' : '' },
+        webpush: { headers: { Urgency: priorite >= 4 ? 'high' : 'normal', TTL: '86400' } },
+      } }),
+    })));
+    // Un iPhone désinstallé ou désabonné répond 404 (ou 400 « registration token ») : on le retire de la liste.
+    const perimes = [];
+    let recus = 0;
+    reponses.forEach((r, i) => {
+      const code = r.getResponseCode();
+      if (code === 200) recus++;
+      else if (code === 404 || (code === 400 && /registration token/i.test(r.getContentText()))) perimes.push(abonnes[i]._ligne);
+      else console.error('Firebase a refusé (' + code + ') : ' + r.getContentText());
+    });
+    perimes.sort((a, b) => b - a).forEach(l => feuille_('Abonnes').deleteRow(l));
+    console.log('Firebase : envoyé à ' + recus + ' appareil(s)' + (perimes.length ? ', ' + perimes.length + ' retiré(s)' : ''));
+  } catch (err) {
+    console.error('Firebase : ' + err);
+  }
+}
+
+// Jeton d'accès Google (1 h) obtenu en signant une demande avec la clé du compte de service.
+function jetonGoogle_(compte) {
+  const cache = CacheService.getScriptCache();
+  const garde = cache.get('jeton_fcm');
+  if (garde) return garde;
+  const b64 = s => Utilities.base64EncodeWebSafe(s).replace(/=+$/, '');
+  const maintenant = Math.floor(Date.now() / 1000);
+  const debut = b64(JSON.stringify({ alg: 'RS256', typ: 'JWT' })) + '.' + b64(JSON.stringify({
+    iss: compte.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging',
+    aud: 'https://oauth2.googleapis.com/token', iat: maintenant, exp: maintenant + 3600,
+  }));
+  const signature = b64(Utilities.computeRsaSha256Signature(debut, compte.private_key));
+  const r = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', {
+    method: 'post', muteHttpExceptions: true,
+    payload: { grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: debut + '.' + signature },
+  });
+  const j = JSON.parse(r.getContentText());
+  if (!j.access_token) throw new Error('jeton Google refusé : ' + r.getContentText());
+  cache.put('jeton_fcm', j.access_token, 3000);
+  return j.access_token;
 }
 
 /** À lancer à la main depuis l'éditeur pour vérifier que les iPhones reçoivent bien. */

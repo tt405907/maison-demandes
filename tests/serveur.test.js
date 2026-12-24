@@ -196,4 +196,49 @@ test('agenda : calendrier Apple (.ics) avec répétitions, journées entières, 
   assert.strictEqual(telecharges, 1, 'le calendrier est gardé en cache');
 });
 
+test('notifications Firebase : abonnement, envoi, « s\'en occupe » pas renvoyé à soi, appareil périmé retiré', () => {
+  let m = null;
+  const perimes = new Set();
+  const g = creerGAS({ charger: () => m, sauver: x => { m = x; }, reponsePush: j => (perimes.has(j) ? 404 : 200) });
+  m = g.etat;
+  const s = () => g.executer(code);
+  s().installer();
+  const a = (corps) => JSON.parse(s().doPost({ postData: { contents: JSON.stringify(Object.assign({ k: m.props.CLE }, corps)) } }).getContent());
+  a({ action: 'initCatalogue', items: CATALOGUE });
+  const jMarie = 'jeton-marie-' + 'x'.repeat(30), jPaul = 'jeton-paul-' + 'x'.repeat(30);
+
+  // Sans compte de service : on garde la liste, rien ne part vers Firebase.
+  let r = a({ action: 'abonner', jeton: jMarie, prenom: 'Marie', appareil: 'iPhone', essai: true });
+  assert.deepStrictEqual(r.abonnes, [{ prenom: 'Marie', appareil: 'iPhone' }]);
+  assert.strictEqual(r.push, false);
+  assert.strictEqual(g.push.length, 0);
+  assert.strictEqual(r.abonnes.some(x => x.jeton), false, 'les jetons ne sont jamais renvoyés aux appareils');
+
+  m.props.FCM_COMPTE_SERVICE = JSON.stringify({ project_id: 'essai', client_email: 'x@essai.iam.gserviceaccount.com', private_key: 'cle' });
+  a({ action: 'abonner', jeton: jMarie, prenom: 'Marie', appareil: 'iPhone' }); // même jeton : pas de doublon
+  r = a({ action: 'abonner', jeton: jPaul, prenom: 'Paul', appareil: 'iPhone', essai: true });
+  assert.strictEqual(r.abonnes.length, 2);
+  assert.strictEqual(r.push, true);
+  assert.deepStrictEqual(g.push.splice(0).map(x => x.token), [jPaul], 'le test ne part que vers cet appareil');
+
+  a({ action: 'demande', id: 'u1', element: 'mal' });
+  let envois = g.push.splice(0);
+  assert.strictEqual(envois.length, 2);
+  assert.strictEqual(envois[0].data.urgent, '1');
+  assert.strictEqual(envois[0].webpush.headers.Urgency, 'high');
+  assert.strictEqual(g.notifications.splice(0).length, 1, 'ntfy reste en secours');
+
+  a({ action: 'statut', id: 'u1', statut: 'vu', par: 'Marie' });
+  assert.deepStrictEqual(g.push.splice(0).map(x => x.token), [jPaul]);
+
+  perimes.add(jPaul);
+  a({ action: 'demande', id: 'u2', element: 'coucher' });
+  assert.deepStrictEqual(g.push.splice(0).map(x => x.token), [jMarie]);
+  r = a({ action: 'etat' });
+  assert.deepStrictEqual(r.abonnes.map(x => x.prenom), ['Marie']);
+
+  r = a({ action: 'desabonner', jeton: jMarie });
+  assert.strictEqual(r.abonnes.length, 0);
+});
+
 console.log(`\n${ok} tests réussis`);

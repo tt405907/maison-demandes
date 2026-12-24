@@ -22,8 +22,8 @@ Comment ça marche :
 
 ```
 iPad / téléphone ──┐                       ┌──> Google Sheet (catalogue, demandes, historique)
-iPhones famille ───┼──> serveur Google ────┤
-                   │   (Apps Script)       └──> ntfy.sh ──> notification sur chaque iPhone
+iPhones famille ───┼──> serveur Google ────┼──> Firebase ──> notification dans l'appli famille
+                   │   (Apps Script)       └──> ntfy.sh (secours)
 ```
 
 Tout est gratuit : GitHub Pages héberge les pages, Google Apps Script sert de serveur, et ntfy envoie les notifications.
@@ -72,6 +72,17 @@ Tout est gratuit : GitHub Pages héberge les pages, Google Apps Script sert de s
 4. Mets ce lien famille (avec `?s=…&k=…`) dans l'onglet **Reglages**, ligne `LIEN_FAMILLE`. Toucher une notification ouvrira alors directement l'appli.
 
 ### Étape 4 : les notifications sur chaque iPhone
+
+**Par l'appli elle-même (Firebase, recommandé).** ntfy.sh limite les envois par adresse IP, et les serveurs Google partagent leurs adresses avec d'autres scripts : le quota peut être épuisé sans que vous y soyez pour rien (erreur 429).
+
+1. Côté serveur, une seule fois : sur [console.firebase.google.com](https://console.firebase.google.com), projet « Rikki APP » → ⚙️ Paramètres du projet → **Comptes de service** → **Générer une nouvelle clé privée**. Copie tout le contenu du fichier `.json` dans Apps Script → ⚙️ Paramètres du projet → **Propriétés du script**, propriété `FCM_COMPTE_SERVICE`. Ce fichier est secret : il ne va jamais dans le dépôt.
+2. Sur chaque iPhone (iOS 16.4 ou plus) : ouvre l'appli famille **depuis son icône de l'écran d'accueil**, puis ⚙️ Plus → **Activer les notifications** → Autoriser. Une notification de test arrive tout de suite.
+3. La liste des appareils inscrits est dans l'onglet **Abonnes** du Sheet. Un iPhone qui ne répond plus en est retiré tout seul.
+4. Pour recevoir les alertes en mode Concentration, autorise l'appli « Famille » dans **Réglages → Concentration**.
+
+La configuration Firebase publique (dans `notifications.js`) n'est pas secrète.
+
+**En secours : ntfy.**
 
 1. Installe **ntfy** depuis l'App Store. C'est gratuit et sans compte.
 2. Touche **+**, puis colle le **CANAL** (par ex. `maison-xxxxxxxxxxxxxx`) et **Subscribe**.

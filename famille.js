@@ -184,6 +184,7 @@
           <button class="ligne-action" data-action="nouveau-rappel">${icone('plus')}${e(t('nouveauRappel'))}</button>
         </div>
       </section>
+      ${groupe(t('push'), blocPush(etat))}
       ${groupe(t('alertes'), `<p class="aide dans-carte">${e(t('alertesAide'))}</p>
         <div class="copie"><code>${e(etat.topic)}</code><button class="bouton petit" data-copier="${e(etat.topic)}">${icone('copier')}${e(t('copier'))}</button></div>
         ${etat.topic ? `<div class="copie"><a class="bouton petit principal" href="${e(lienNtfy(etat))}">${e(t('ntfyOuvrir'))}</a><button class="bouton petit" data-qr-ntfy="1">${icone('qr')}QR</button></div>` : ''}`)}
@@ -191,6 +192,37 @@
       ${groupe(t('reglages'), `<button class="ligne ligne-bouton" data-action="prenom">
           <span class="mini">${icone('personne')}</span><span class="texte"><strong>${e(prenom)}</strong><small>${e(t('jeSuis'))}</small></span>${icone('crayon', 'discret')}</button>`)}
       <p class="aide credit">${e(t('creditArasaac'))}</p>`;
+  }
+
+  // Notifications Firebase : l'état dépend de l'appareil (installé sur l'écran d'accueil, autorisation donnée).
+  let pushEnCours = false;
+  function blocPush(etat) {
+    const p = Push.etat();
+    const aide = (texte) => `<p class="aide dans-carte">${e(texte)}</p>`;
+    let html = aide(t('pushAide', { nom: etat.nom || 'Rikki' }));
+    if (p === 'installer') html += aide(t('pushInstaller'));
+    else if (p === 'impossible') html += aide(t('pushImpossible'));
+    else if (p === 'refuse') html += aide(t('pushRefuse'));
+    else if (p === 'actif') html += `<p class="aide dans-carte"><strong>${e(t('pushActif'))}</strong></p>
+      <div class="copie"><button class="bouton petit principal" data-action="push-tester">${e(t('pushTester'))}</button>
+      <button class="bouton petit" data-action="push-couper">${e(t('pushCouper'))}</button></div>`;
+    else html += `<div class="copie"><button class="bouton principal" data-action="push-activer" ${pushEnCours ? 'disabled' : ''}>${e(t(pushEnCours ? 'pushEnCours' : 'pushActiver'))}</button></div>`;
+    if (!etat.push && !App.estDemo(config)) html += aide(t('pushServeur'));
+    if (etat.abonnes.length) html += aide(t('pushInscrits', { liste: etat.abonnes.map(a => a.prenom + (a.appareil ? ' (' + a.appareil + ')' : '')).join(', ') }));
+    return html;
+  }
+  async function actionPush(quoi) {
+    pushEnCours = true;
+    afficher(App.etat());
+    try {
+      if (quoi === 'push-activer') await Push.activer(prenom);
+      else if (quoi === 'push-tester') await Push.tester(prenom);
+      else await Push.desactiver();
+    } catch (err) {
+      App.toast(t('pushErreur'));
+    }
+    pushEnCours = false;
+    afficher(App.etat());
   }
 
   const texteJours = (jours) => (!jours || jours === 'tous') ? t('tousLesJours') : jours.split(',').map(j => j.trim()).join(' · ');
@@ -420,6 +452,7 @@
     if (d.action === 'nouvelle-image') return editerImage(null);
     if (d.action === 'nouveau-rappel') return editerRappel(null);
     if (d.action === 'prenom') return demanderPrenom();
+    if (/^push-/.test(d.action || '')) return actionPush(d.action);
     if (d.action === 'ajouter-courses') {
       return ouvrirModale(`<h2>${e(t('ajouterCourses'))}</h2><div class="grille-petite" id="grille-courses">${tuilesCourses(etat)}</div>`, true);
     }
@@ -440,6 +473,7 @@
   function lancer(cfg) {
     config = cfg;
     App.demarrer(cfg, 20);
+    if (prenom) Push.entretenir(prenom);
   }
   if (config) lancer(config);
   else ecranInstallation(ecran, lancer);

@@ -92,8 +92,21 @@ const TEXTES = {
     creditArasaac: 'Pictogrammes : Sergio Palao, ARASAAC (CC BY-NC-SA), gouvernement d\'Aragon.',
     aucunResultat: 'Aucun résultat',
     photoTropLourde: 'Photo impossible à préparer',
-    alertes: 'Recevoir les alertes sur l\'iPhone',
-    alertesAide: 'Installe l\'appli gratuite « ntfy » (App Store), touche +, et abonne-toi à ce canal :',
+    push: 'Notifications sur cet appareil',
+    pushAide: 'Les demandes de {nom} arrivent directement dans cette appli. Toucher la notification ouvre l\'appli.',
+    pushActiver: 'Activer les notifications',
+    pushActif: '✅ Notifications activées sur cet appareil',
+    pushTester: 'Envoyer un test',
+    pushCouper: 'Désactiver',
+    pushEnCours: 'Activation…',
+    pushInstaller: 'Pour recevoir les notifications, ajoute d\'abord l\'appli à l\'écran d\'accueil : dans Safari, touche Partager ⬆️ puis « Sur l\'écran d\'accueil », et ouvre l\'appli depuis l\'icône.',
+    pushImpossible: 'Cet appareil ne peut pas recevoir les notifications de l\'appli (iPhone : iOS 16.4 ou plus récent).',
+    pushRefuse: 'Les notifications sont bloquées. Va dans Réglages → Notifications → Famille, et autorise-les.',
+    pushErreur: 'Activation impossible. Vérifie le réseau et réessaie.',
+    pushServeur: 'Le serveur n\'est pas encore relié à Firebase : les notifications partiront dès qu\'il le sera.',
+    pushInscrits: 'Inscrits : {liste}',
+    alertes: 'Secours : alertes par ntfy',
+    alertesAide: 'Si les notifications de l\'appli ne marchent pas : installe l\'appli gratuite « ntfy » (App Store), touche +, et abonne-toi à ce canal :',
     ntfyOuvrir: 'Ouvrir dans ntfy',
     ntfyTitre: 'S\'abonner aux alertes',
     ntfyAide: 'Avec ntfy installé, vise ce code avec l\'appareil photo de l\'iPhone et touche le lien. Si rien ne se passe : copie le canal ci-dessous, puis dans ntfy touche +, colle et « Subscribe ».',
@@ -252,8 +265,21 @@ const TEXTES = {
     creditArasaac: 'Pictograms: Sergio Palao, ARASAAC (CC BY-NC-SA), Government of Aragon.',
     aucunResultat: 'No results',
     photoTropLourde: 'Could not prepare the photo',
-    alertes: 'Get alerts on your iPhone',
-    alertesAide: 'Install the free "ntfy" app (App Store), tap +, and subscribe to this topic:',
+    push: 'Notifications on this device',
+    pushAide: 'Requests from {nom} arrive straight in this app. Tapping the notification opens the app.',
+    pushActiver: 'Turn on notifications',
+    pushActif: '✅ Notifications on for this device',
+    pushTester: 'Send a test',
+    pushCouper: 'Turn off',
+    pushEnCours: 'Turning on…',
+    pushInstaller: 'To get notifications, first add the app to your Home Screen: in Safari, tap Share ⬆️ then "Add to Home Screen", and open the app from the icon.',
+    pushImpossible: 'This device can\'t receive notifications from the app (iPhone: iOS 16.4 or later).',
+    pushRefuse: 'Notifications are blocked. Go to Settings → Notifications → Famille and allow them.',
+    pushErreur: 'Could not turn on. Check the network and try again.',
+    pushServeur: 'The server isn\'t linked to Firebase yet: notifications will start as soon as it is.',
+    pushInscrits: 'Signed up: {liste}',
+    alertes: 'Backup: alerts via ntfy',
+    alertesAide: 'If the app\'s notifications don\'t work: install the free "ntfy" app (App Store), tap +, and subscribe to this topic:',
     ntfyOuvrir: 'Open in ntfy',
     ntfyTitre: 'Subscribe to alerts',
     ntfyAide: 'With ntfy installed, point the iPhone camera at this code and tap the link. If nothing happens: copy the topic below, then in ntfy tap +, paste and "Subscribe".',
@@ -408,7 +434,7 @@ const App = (() => {
 
   // ---- Échanges avec le serveur ----
   let config = null;
-  let etat = { nom: '', catalogue: [], demandes: [], messages: [], rappels: [], famille: [], stock: 0, topic: '', agenda: [], agendaLien: false };
+  let etat = { nom: '', catalogue: [], demandes: [], messages: [], rappels: [], famille: [], stock: 0, topic: '', agenda: [], agendaLien: false, abonnes: [], push: false };
   const ecouteurs = [];
 
   async function appel(corps) {
@@ -503,6 +529,7 @@ const App = (() => {
     etat = {
       nom: j.nom || '', topic: j.topic || '', stock: j.stock || 0, agenda: j.agenda || [], agendaLien: !!j.agendaLien,
       catalogue: j.catalogue || [], demandes: j.demandes || [], messages: j.messages || [], rappels: j.rappels || [], famille: j.famille || [],
+      abonnes: j.abonnes || [], push: !!j.push,
     };
     fileAttente().forEach(appliquerLocal);
     notifier();
@@ -672,7 +699,7 @@ const App = (() => {
   return {
     initLangue, changerLangue, langue: () => langue, t, libelle, nomCategorie,
     lireConfig, enregistrerConfig, estDemo, lienPartage, config: () => config,
-    demarrer, rafraichir, agir, surChangement, etat: () => etat, nouvelId,
+    demarrer, rafraichir, agir, appel, recevoir, surChangement, etat: () => etat, nouvelId,
     srcImage, visuel, preparerPhoto, envoyerPhoto,
     parler, voixActive, basculerVoix, toast, depuis, echapper, jourRdv, heureRdv, joursRdv, emojiRdv, lireLocal, ecrireLocal, enregistrerServiceWorker,
   };

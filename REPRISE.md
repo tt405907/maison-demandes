@@ -39,10 +39,22 @@ continuer ici. Aucun secret dans ce fichier : le dépôt est public (GitHub Page
    - le canal reste copiable (bouton Copier).
    - La doc ntfy ne promet ce lien que sur Android. **Pas encore essayé sur iPhone.**
 
+## Notifications Firebase (24/12, suite)
+
+- **Cause de la panne** : ntfy.sh répondait `429 daily message quota reached`. Le quota (250 par jour) est compté par adresse IP,
+  et Apps Script partage ses adresses avec d'autres scripts. Le lien famille n'y était pour rien.
+- **Remplacement** : Firebase Cloud Messaging (projet `rikki-app-65592`), envoi direct à l'appli famille installée.
+  - `notifications.js` : bouton ⚙️ Plus → « Activer les notifications », jeton renouvelé une fois par jour.
+  - `sw.js` : affichage (`push`) et ouverture de l'appli au toucher (`notificationclick`).
+  - `Code.gs` : onglet `Abonnes`, actions `abonner` / `desabonner`, jeton Google signé avec le compte de service, appareils périmés retirés,
+    « X s'en occupe » pas renvoyé à X. ntfy continue en secours.
+  - Clé secrète : propriété du script `FCM_COMPTE_SERVICE` (fait par le propriétaire le 24/12).
+- **À faire** : coller le nouveau `Code.gs` puis déployer une nouvelle version, pousser sur GitHub, activer sur chaque iPhone, et essayer en vrai.
+  Pas encore essayé sur un vrai iPhone.
+
 ## Constaté, à faire
 
 - **Le catalogue du Sheet en ligne est ancien.**
-  - Le nom affiché est **« Il »** au lieu de Rikki : mettre `NOM = Rikki` dans l'onglet Reglages.
   - Hors « For later », les tuiles n'ont pas les vraies photos du catalogue actuel : `catalogue-a-coller.txt` n'a jamais été collé.
   - On peut tout synchroniser par l'API, comme pour « For later ». Attention à ne pas écraser les photos que la famille aurait ajoutées.
 - **`LIEN_FAMILLE`** (onglet Reglages, colonne `valeur`) : y coller le lien famille. Sans lui, toucher une notification ouvre ntfy au lieu de l'appli.
