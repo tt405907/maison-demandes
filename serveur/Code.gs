@@ -166,7 +166,7 @@ function nouvelleDemande_(p) {
   // Notifications sans emoji : un titre écrit en entier, le texte seul en dessous.
   const l = libelle_(item);
   if (item.type === 'maintenant') {
-    envoyer_({ titre: titreNom_(urgent ? 'URGENT' : 'from Family'), message: l, priorite: urgent ? 5 : 4 });
+    envoyer_({ titre: urgent ? titreNom_('URGENT') : reglage_('NOM'), message: l, priorite: urgent ? 5 : 4 });
   } else if (!de) {
     envoyer_({ titre: titreNom_(item.type === 'courses' ? texte_('Courses', 'Shopping') : texte_('Pour plus tard', 'For later')), message: l, priorite: 2 });
   }
@@ -415,7 +415,7 @@ function envoyer_(n) {
   envoyerNtfy_(n);
 }
 
-// Titre « Rikki · from Family » : son prénom puis le contexte, en toutes lettres.
+// Titre « Rikki · URGENT » : son prénom puis le contexte, en toutes lettres.
 function titreNom_(suite) { return reglage_('NOM') + ' · ' + suite; }
 
 function envoyerNtfy_(n) {
