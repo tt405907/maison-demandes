@@ -89,6 +89,12 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
   await attendre(500);
   verifier(await fam.isVisible('text=Médicaments'), 'famille : rappel créé');
   await fam.screenshot({ path: sortie + '/famille-plus.png', fullPage: true });
+  verifier((await fam.getAttribute('a[href^="ntfy://ntfy.sh/"]', 'href') || '').length > 20, 'famille : lien ntfy:// pour s\'abonner');
+  await fam.click('[data-qr-ntfy]');
+  await fam.waitForSelector('.modale svg');
+  verifier(true, 'famille : QR code ntfy affiché');
+  await fam.screenshot({ path: sortie + '/famille-qr-ntfy.png' });
+  await fam.click('[data-fermer]');
 
   // --- Lui : le rappel puis le message s'affichent en grand
   await lui.reload();
