@@ -71,6 +71,7 @@ Observer sans corriger tout de suite, puis ajuster depuis l'écran famille (⚙�
 - [ ] **Visages de la famille** : une photo par personne, pour « qui est là » et pour les messages.
 - [ ] **Alerte ciblée** : prévenir d'abord ceux qui sont « À la maison ». Il faudrait un canal ntfy par personne.
 - [ ] **Plusieurs pages de besoins**, si le catalogue grandit.
+- [ ] **Notifications sur son iPad** (mis de côté le 24/12) : messages de la famille et rappels, par Firebase comme pour la famille. Toucher la notification ouvrirait la grosse image avec la voix.
 - [ ] **Mode nuit** : écran sombre le soir, et des notifications plus discrètes pour les besoins non urgents la nuit.
 - [ ] **Tableau de suivi** : à quelles heures il demande de l'aide, et ce qu'il demande le plus (utile pour le médecin ou l'orthophoniste).
 
