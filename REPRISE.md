@@ -72,7 +72,11 @@ continuer ici. Aucun secret dans ce fichier : le dépôt est public (GitHub Page
 
 ## Constaté, à faire
 
-- **Le catalogue du Sheet en ligne est ancien.**
+- **Catalogue du Sheet (24/12 au soir)** : `completerCatalogue` (Code.gs) + `CATALOGUE_VERSION` (catalogue.js) complètent le Sheet
+  une fois, au premier chargement de la nouvelle version : colonne `groupe`, produits et groupes manquants (lait, pommes de terre,
+  porc, agneau…), anciennes tuiles uniques cachées. Augmenter `CATALOGUE_VERSION` après tout ajout aux courses. Pas encore vu en vrai.
+  Les anciens produits hors liste (jus, jambon, poisson, confiture, conserves) sont gardés tels quels.
+- **(Ancien constat) Le catalogue du Sheet en ligne est ancien.**
   - Hors « For later », les tuiles n'ont pas les vraies photos du catalogue actuel : `catalogue-a-coller.txt` n'a jamais été collé.
   - On peut tout synchroniser par l'API, comme pour « For later ». Attention à ne pas écraser les photos que la famille aurait ajoutées.
 - **Agenda** :
