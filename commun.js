@@ -56,6 +56,27 @@ const TEXTES = {
     jeSuis: 'Je suis :',
     tonPrenom: 'Ton prénom',
     enregistrer: 'Enregistrer',
+    quiEsTu: 'Qui es-tu ?',
+    quiEsTuAide: 'Touche ton prénom, puis tape ton code à 4 chiffres.',
+    pasDansLaListe: 'Je ne suis pas dans la liste',
+    premierCompte: 'Personne n\'est encore inscrit. Crée ton compte : ton prénom et un code à 4 chiffres.',
+    tonCode: 'Ton code',
+    codePour: 'Code de {prenom}',
+    nouveauCompte: 'Créer mon compte',
+    choisisCode: 'Choisis un code à 4 chiffres',
+    confirmeCode: 'Tape-le une deuxième fois',
+    codesDifferents: 'Les deux codes ne sont pas pareils. Recommence.',
+    codeFaux: 'Ce n\'est pas le bon code.',
+    compteBloque: 'Trop d\'essais : attends 15 minutes avant de réessayer.',
+    prenomPris: 'Ce prénom est déjà inscrit. Choisis-le dans la liste.',
+    prenomVide: 'Écris ton prénom.',
+    compteInconnu: 'Ce compte n\'existe plus.',
+    connexionImpossible: 'Connexion impossible. Vérifie le réseau et réessaie.',
+    retour: 'Retour',
+    effacer: 'Effacer',
+    changerCompte: 'Changer de compte',
+    sessionPerdue: 'Reconnecte-toi avec ton code.',
+    ancienPrenom: 'Tu étais « {prenom} » sur cet appareil : crée ton code pour garder ce prénom.',
     supprimer: 'Supprimer',
     fermer: 'Fermer',
     reserve: 'Bonbonnes pleines en réserve',
@@ -224,6 +245,27 @@ const TEXTES = {
     jeSuis: 'I am:',
     tonPrenom: 'Your first name',
     enregistrer: 'Save',
+    quiEsTu: 'Who are you?',
+    quiEsTuAide: 'Tap your name, then type your 4-digit code.',
+    pasDansLaListe: 'I\'m not on the list',
+    premierCompte: 'Nobody has signed up yet. Create your account: your first name and a 4-digit code.',
+    tonCode: 'Your code',
+    codePour: 'Code for {prenom}',
+    nouveauCompte: 'Create my account',
+    choisisCode: 'Choose a 4-digit code',
+    confirmeCode: 'Type it a second time',
+    codesDifferents: 'The two codes don\'t match. Try again.',
+    codeFaux: 'That\'s not the right code.',
+    compteBloque: 'Too many tries: wait 15 minutes before trying again.',
+    prenomPris: 'This name is already signed up. Pick it from the list.',
+    prenomVide: 'Write your first name.',
+    compteInconnu: 'This account no longer exists.',
+    connexionImpossible: 'Could not sign in. Check the network and try again.',
+    retour: 'Back',
+    effacer: 'Delete',
+    changerCompte: 'Switch account',
+    sessionPerdue: 'Sign in again with your code.',
+    ancienPrenom: 'You were "{prenom}" on this device: create your code to keep this name.',
     supprimer: 'Delete',
     fermer: 'Close',
     reserve: 'Full water bottles in reserve',
@@ -424,10 +466,22 @@ const App = (() => {
 
   // ---- Échanges avec le serveur ----
   let config = null;
-  let etat = { nom: '', catalogue: [], demandes: [], messages: [], rappels: [], famille: [], stock: 0, agenda: [], agendaLien: false, abonnes: [], push: false };
+  let etat = { nom: '', catalogue: [], demandes: [], messages: [], rappels: [], famille: [], stock: 0, agenda: [], agendaLien: false, abonnes: [], push: false, comptes: [] };
   const ecouteurs = [];
 
+  // ---- Session (écran famille seulement) : prénom + jeton secret donné par le serveur après le code ----
+  // Son écran n'en envoie jamais, même si l'écran famille est ouvert sur le même appareil.
+  const CLE_SESSION = 'maison.session';
+  let avecSession = false;
+  let surSessionPerdue = null;
+  const session = () => (avecSession && lireLocal(CLE_SESSION, null)) || null;
+  function utiliserSession(quandPerdue) { avecSession = true; surSessionPerdue = quandPerdue; }
+  function ouvrirSession(s) { ecrireLocal(CLE_SESSION, s); }
+  function fermerSession() { ecrireLocal(CLE_SESSION, null); }
+
   async function appel(corps) {
+    const s = session();
+    if (s && corps.session === undefined) corps = Object.assign({ session: s.jeton }, corps);
     if (estDemo(config)) return Demo.traiter(corps);
     // Corps en texte brut : pas de « preflight » CORS, Google Apps Script l'accepte tel quel.
     const r = await fetch(config.s, { method: 'POST', body: JSON.stringify(Object.assign({ k: config.k }, corps)), redirect: 'follow' });
@@ -483,6 +537,8 @@ const App = (() => {
   function agir(action) {
     action.id = action.id || nouvelId();
     action.date = maintenantIso();
+    const s = session();
+    action.session = s ? s.jeton : ''; // fixé à l'envoi dans la file : une demande de son écran reste la sienne
     appliquerLocal(action);
     notifier();
     const file = fileAttente();
@@ -501,7 +557,8 @@ const App = (() => {
         let j;
         try { j = await appel(file[0]); }
         catch (e) {
-          if (/cle|action|type|heure|photo|agenda/.test(e.message)) { ecrireLocal(CLE_FILE, fileAttente().slice(1)); file = fileAttente(); continue; } // refusée : on l'oublie
+          if (/session/.test(e.message)) sessionPerdue();
+          if (/cle|action|type|heure|photo|agenda|session/.test(e.message)) { ecrireLocal(CLE_FILE, fileAttente().slice(1)); file = fileAttente(); continue; } // refusée : on l'oublie
           notifier(t('pasDeReseau'));
           return false;
         }
@@ -519,10 +576,17 @@ const App = (() => {
     etat = {
       nom: j.nom || '', stock: j.stock || 0, agenda: j.agenda || [], agendaLien: !!j.agendaLien,
       catalogue: j.catalogue || [], demandes: j.demandes || [], messages: j.messages || [], rappels: j.rappels || [], famille: j.famille || [],
-      abonnes: j.abonnes || [], push: !!j.push,
+      abonnes: j.abonnes || [], push: !!j.push, comptes: j.comptes || [],
     };
     fileAttente().forEach(appliquerLocal);
     notifier();
+  }
+
+  // Session refusée par le serveur (supprimée dans le Sheet, ou fermée ailleurs) : on oublie le compte sur cet appareil.
+  function sessionPerdue() {
+    if (!session()) return;
+    fermerSession();
+    if (surSessionPerdue) surSessionPerdue();
   }
 
   async function rafraichir() {
@@ -536,6 +600,7 @@ const App = (() => {
       }
       if (avant === ecritures) recevoir(j);
     } catch (e) {
+      if (/session/.test(e.message)) return sessionPerdue();
       if (!etat.catalogue.length) etat.catalogue = CATALOGUE_DEFAUT.slice();
       notifier(t('erreurServeur'));
     }
@@ -690,6 +755,7 @@ const App = (() => {
     initLangue, changerLangue, langue: () => langue, t, libelle, nomCategorie,
     lireConfig, enregistrerConfig, estDemo, lienPartage, config: () => config,
     demarrer, rafraichir, agir, appel, recevoir, surChangement, etat: () => etat, nouvelId,
+    session, utiliserSession, ouvrirSession, fermerSession,
     srcImage, visuel, preparerPhoto, envoyerPhoto,
     parler, voixActive, basculerVoix, toast, depuis, echapper, jourRdv, heureRdv, joursRdv, emojiRdv, lireLocal, ecrireLocal, enregistrerServiceWorker,
   };
@@ -713,9 +779,11 @@ const Demo = (() => {
     memoire = gas.etat;
     if (!memoire.props.CLE) {
       gas.executer(code).installer();
-      // Un faux appareil inscrit : les notifications qu'il « reçoit » s'affichent en bas de l'écran.
+      // Un faux compte « Essai » (code 0000) avec un appareil inscrit : ses notifications s'affichent en bas de l'écran.
       memoire.props.FCM_COMPTE_SERVICE = JSON.stringify({ project_id: 'demo', client_email: 'demo@demo', private_key: 'demo' });
-      gas.executer(code).doPost({ postData: { contents: JSON.stringify({ k: memoire.props.CLE, action: 'abonner', jeton: 'demo-' + 'x'.repeat(30), prenom: 'Essai', appareil: 'Démo' }) } });
+      const envoi = (c) => JSON.parse(gas.executer(code).doPost({ postData: { contents: JSON.stringify(Object.assign({ k: memoire.props.CLE }, c)) } }).getContent());
+      const s = envoi({ action: 'creerCompte', prenom: 'Essai', code: '0000', appareil: 'Démo' }).session;
+      envoi({ action: 'abonner', session: s, jeton: 'demo-' + 'x'.repeat(30), appareil: 'Démo' });
     }
     if (corps.action === 'etat') gas.executer(code).tacheReguliere();
     const sortie = gas.executer(code).doPost({ postData: { contents: JSON.stringify(Object.assign({}, corps, { k: memoire.props.CLE })) } });

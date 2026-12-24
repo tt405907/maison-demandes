@@ -68,6 +68,21 @@ Tout est gratuit : GitHub Pages héberge les pages, Google Apps Script sert de s
 
    Sous le QR code, **Affiche A4 à imprimer** ouvre une affiche prête à encadrer : en anglais (vert) pour lui, en français (bleu) pour la famille. Touche le bas de l'affiche pour écrire un petit mot, puis **Imprimer** (A4, échelle 100 %). Attention : si tu changes la clé (`changerCle`), les affiches déjà imprimées ne marchent plus.
 
+### Les comptes de la famille (prénom + code à 4 chiffres)
+
+À la première ouverture de l'appli famille, chacun voit **« Qui es-tu ? »** avec la liste des inscrits :
+- on touche son prénom et on tape son **code à 4 chiffres**. L'appareil s'en souvient : on ne retape le code que sur un nouvel appareil ;
+- **« Je ne suis pas dans la liste »** : on écrit son prénom et on choisit son code, deux fois. Un prénom déjà inscrit est refusé (même avec d'autres majuscules ou accents).
+
+Le serveur ne croit jamais le prénom envoyé par l'appareil : il le reprend du compte connecté. Personne ne peut donc répondre « J'arrive » au nom d'un autre.
+- Le code n'est pas gardé en clair : l'onglet **Comptes** du Sheet n'en contient qu'une empreinte.
+- Après **5 codes faux**, le compte est bloqué **15 minutes**.
+- **Code oublié** : supprime la ligne de la personne dans l'onglet **Comptes**. Elle pourra recréer son compte avec le même prénom.
+- **Déconnecter un appareil perdu** : supprime sa ligne dans l'onglet **Sessions**.
+- Dans l'appli : ⚙️ Plus → Réglages → **Changer de compte**.
+
+Son écran (iPad, téléphone) n'a pas de compte : rien ne change pour lui.
+
 ### Étape 4 : les notifications sur chaque iPhone
 
 Les notifications arrivent directement dans l'appli famille, par Firebase (gratuit). Toucher une notification ouvre l'appli.

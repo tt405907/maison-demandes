@@ -43,11 +43,26 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
   await lui.click('[data-liste="bacon"]');
   await attendre(500);
 
-  // --- Famille (iPhone) : prénom, présence, j'arrive, message, réserve, courses, image, rappel
+  // --- Famille (iPhone) : compte, présence, j'arrive, message, réserve, courses, image, rappel
   const fam = await ouvrir('famille.html', { width: 390, height: 844 });
-  await fam.fill('#prenom', 'Marie');
-  await fam.click('#ok-prenom');
+  const taperCode = async (code) => { for (const c of code) await fam.click(`[data-chiffre="${c}"]`); };
+  await fam.waitForSelector('[data-compte="Essai"]');
+  verifier(true, 'famille : « Qui es-tu ? » liste les comptes déjà inscrits');
+  await fam.screenshot({ path: sortie + '/famille-connexion.png' });
+  await fam.click('[data-connexion="nouveau"]');
+  await fam.fill('#nouveau-prenom', 'essai');
+  await fam.click('[data-connexion="prenom-ok"]');
+  verifier((await fam.textContent('.erreur-connexion')).includes('déjà inscrit'), 'famille : prénom déjà pris refusé (majuscules ignorées)');
+  await fam.fill('#nouveau-prenom', 'Marie');
+  await fam.click('[data-connexion="prenom-ok"]');
+  await taperCode('1234');
+  await taperCode('9999');
+  verifier((await fam.textContent('.erreur-connexion')).includes('pas pareils'), 'famille : les deux codes doivent être pareils');
+  await taperCode('1234');
+  await fam.screenshot({ path: sortie + '/famille-code.png' });
+  await taperCode('1234');
   await fam.waitForSelector('[data-presence="absent"]');
+  verifier((await fam.textContent('.sur-titre')).includes('Marie'), 'famille : compte « Marie » créé et connecté');
   await fam.click('[data-presence="absent"]');
   await fam.click('[data-statut="vu"]');
   await attendre(500);
@@ -91,6 +106,18 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
   await fam.screenshot({ path: sortie + '/famille-plus.png', fullPage: true });
   verifier(!(await fam.isVisible('text=ntfy')), 'famille : plus de bloc ntfy');
   verifier(await fam.isVisible('text=Inscrits : Essai (Démo)'), 'famille : appareils inscrits aux notifications listés');
+
+  // Changer de compte, puis revenir avec le code
+  await fam.click('[data-action="changer-compte"]');
+  await fam.waitForSelector('[data-compte="Marie"]');
+  verifier(await fam.isVisible('[data-compte="Essai"]'), 'famille : après « Changer de compte », la liste montre tous les inscrits');
+  await fam.click('[data-compte="Marie"]');
+  await taperCode('0000');
+  await fam.waitForSelector('.erreur-connexion');
+  verifier((await fam.textContent('.erreur-connexion')).includes('pas le bon code'), 'famille : mauvais code refusé');
+  await taperCode('1234');
+  await fam.waitForSelector('[data-onglet="plus"]');
+  verifier((await fam.textContent('.sur-titre')).includes('Marie'), 'famille : reconnectée avec le bon code');
 
   // --- Lui : le rappel puis le message s'affichent en grand
   await lui.reload();

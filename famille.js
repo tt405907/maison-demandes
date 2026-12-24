@@ -8,11 +8,14 @@
   const message = document.getElementById('message');
   const modale = document.getElementById('modale');
   let config = App.lireConfig();
-  let prenom = App.lireLocal('maison.prenom', '');
+  // Le prénom vient du compte (prénom + code à 4 chiffres) ouvert sur cet appareil.
+  App.utiliserSession(() => { prenom = ''; connexion = { mode: 'liste', erreur: t('sessionPerdue') }; afficher(App.etat()); });
+  let prenom = (App.session() || {}).prenom || '';
+  const ancienPrenom = App.lireLocal('maison.prenom', ''); // prénom tapé avant les comptes : on le propose
+  let connexion = { mode: 'depart' };
   let onglet = App.lireLocal('maison.onglet', 'demandes');
   if (onglet === 'messages') onglet = 'demandes'; // onglet retiré : la famille envoie ses messages par ses applis habituelles
   let filtreCatalogue = 'maintenant';
-  let saisiePrenom = false; // pendant la saisie du prénom, le rafraîchissement automatique ne doit pas effacer le champ
 
   const ouverte = d => d.statut === 'nouveau' || d.statut === 'vu';
   const ouvertes = (etat, type) => etat.demandes.filter(d => d.type === type && ouverte(d));
@@ -46,8 +49,7 @@
     message.textContent = msg || (App.estDemo(config) ? t('modeEssai') : '');
     message.hidden = !message.textContent;
     dessinerBarre();
-    if (saisiePrenom) return;
-    if (!prenom) { onglets.innerHTML = ''; return demanderPrenom(); }
+    if (!prenom) { onglets.innerHTML = ''; return ecranConnexion(etat); }
     dessinerOnglets(etat);
     const rendu = { demandes: ongletDemandes, courses: ongletCourses, agenda: ongletAgenda, plus: ongletPlus }[onglet] || ongletDemandes;
     ecran.innerHTML = rendu(etat);
@@ -55,7 +57,7 @@
   }
 
   function dessinerBarre() {
-    const titre = prenom && !saisiePrenom ? t('onglets')[onglet] : t('titreFamille');
+    const titre = prenom ? t('onglets')[onglet] : t('titreFamille');
     barre.innerHTML = `
       <div class="titres">
         <span class="sur-titre">${e(prenom ? t('bonjour', { prenom }) : t('titreFamille'))}</span>
@@ -186,8 +188,9 @@
       </section>
       ${groupe(t('push'), blocPush(etat))}
       ${liens ? groupe(t('liens'), liens) : ''}
-      ${groupe(t('reglages'), `<button class="ligne ligne-bouton" data-action="prenom">
-          <span class="mini">${icone('personne')}</span><span class="texte"><strong>${e(prenom)}</strong><small>${e(t('jeSuis'))}</small></span>${icone('crayon', 'discret')}</button>`)}
+      ${groupe(t('reglages'), `<div class="ligne">
+          <span class="mini">${icone('personne')}</span><span class="texte"><strong>${e(prenom)}</strong><small>${e(t('jeSuis'))}</small></span>
+          <div class="boutons"><button class="bouton petit" data-action="changer-compte">${e(t('changerCompte'))}</button></div></div>`)}
       <p class="aide credit">${e(t('creditArasaac'))}</p>`;
   }
 
@@ -224,22 +227,107 @@
 
   const texteJours = (jours) => (!jours || jours === 'tous') ? t('tousLesJours') : jours.split(',').map(j => j.trim()).join(' · ');
 
-  function demanderPrenom() {
-    saisiePrenom = true;
-    onglets.innerHTML = '';
-    dessinerBarre();
-    ecran.innerHTML = `<section class="carte installation">
-      <h2>${e(t('jeSuis'))}</h2>
-      <label>${e(t('tonPrenom'))}<input id="prenom" type="text" autocomplete="given-name" value="${e(prenom)}"></label>
-      <button class="bouton principal" id="ok-prenom">${e(t('enregistrer'))}</button></section>`;
-    ecran.querySelector('#ok-prenom').onclick = () => {
-      const v = ecran.querySelector('#prenom').value.trim();
-      if (!v) return;
-      prenom = v;
-      saisiePrenom = false;
-      App.ecrireLocal('maison.prenom', v);
+  // ---------------------------------------------------------------- Connexion (prénom + code à 4 chiffres)
+  // connexion.mode : 'liste' (qui es-tu ?), 'code' (taper son code), 'nouveau' (prénom), 'choisir' puis 'confirmer' (nouveau code).
+  const cleNom = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+  function ecranConnexion(etat) {
+    if (!etat.catalogue.length) { ecran.innerHTML = `<section class="carte installation connexion"><span class="chargement"></span></section>`; return; } // pas encore chargé
+    if (connexion.mode === 'depart') {
+      // Premier passage : on reprend le prénom déjà utilisé sur cet appareil, s'il y en a un.
+      const existant = ancienPrenom && etat.comptes.find(c => cleNom(c) === cleNom(ancienPrenom));
+      if (existant) connexion = { mode: 'code', prenom: existant, code: '' };
+      else if (ancienPrenom || !etat.comptes.length) connexion = { mode: 'nouveau', prenom: ancienPrenom, info: ancienPrenom ? t('ancienPrenom', { prenom: ancienPrenom }) : '' };
+      else connexion = { mode: 'liste' };
+    }
+    if (connexion.mode === 'liste' && !etat.comptes.length) connexion = { mode: 'nouveau', prenom: '' };
+    // Pendant qu'on écrit son prénom, le rafraîchissement automatique ne doit pas effacer le champ.
+    if (connexion.mode === 'nouveau' && ecran.querySelector('#nouveau-prenom')) return;
+    const c = connexion;
+    const erreur = c.erreur ? `<p class="erreur-connexion" role="alert">${e(c.erreur)}</p>` : '';
+    const retour = etat.comptes.length ? `<button class="bouton" data-connexion="liste">${e(t('retour'))}</button>` : '';
+    let html;
+    if (c.mode === 'liste') {
+      html = `<h2>${e(t('quiEsTu'))}</h2><p>${e(t('quiEsTuAide'))}</p>${erreur}
+        <div class="liste-comptes">${etat.comptes.map(p => `<button class="choix-compte" data-compte="${e(p)}">
+          <span class="avatar">${e(initiale(p))}</span><span>${e(p)}</span></button>`).join('')}</div>
+        <button class="bouton" data-connexion="nouveau">${icone('plus')}${e(t('pasDansLaListe'))}</button>`;
+    } else if (c.mode === 'nouveau') {
+      html = `<h2>${e(t('nouveauCompte'))}</h2>
+        <p>${e(c.info || (etat.comptes.length ? t('tonPrenom') : t('premierCompte')))}</p>${erreur}
+        <label>${e(t('tonPrenom'))}<input id="nouveau-prenom" type="text" autocomplete="given-name" maxlength="30" value="${e(c.prenom || '')}"></label>
+        <button class="bouton principal" data-connexion="prenom-ok">${e(t('valider'))}</button>${retour}`;
+    } else {
+      const titre = c.mode === 'code' ? t('codePour', { prenom: c.prenom }) : c.mode === 'choisir' ? t('choisisCode') : t('confirmeCode');
+      html = `<h2>${e(titre)}</h2>${c.mode !== 'code' ? `<p>${e(c.prenom)}</p>` : ''}${erreur}
+        <div class="points" aria-label="${e(t('tonCode'))}">${[0, 1, 2, 3].map(i => `<span class="${i < c.code.length ? 'plein' : ''}"></span>`).join('')}</div>
+        <div class="pave">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-chiffre="${n}" ${c.envoi ? 'disabled' : ''}>${n}</button>`).join('')}
+          <button data-connexion="${c.mode === 'code' ? 'liste' : 'nouveau'}" class="discret">${e(t('retour'))}</button>
+          <button data-chiffre="0" ${c.envoi ? 'disabled' : ''}>0</button>
+          <button data-connexion="effacer" class="discret" aria-label="${e(t('effacer'))}">⌫</button></div>`;
+    }
+    ecran.innerHTML = `<section class="carte installation connexion">${html}</section>`;
+    const champ = ecran.querySelector('#nouveau-prenom');
+    if (champ) champ.addEventListener('keydown', ev => { if (ev.key === 'Enter') actionConnexion('prenom-ok'); });
+  }
+
+  const messageErreur = (err) => {
+    const m = String(err && err.message || '');
+    if (/code faux/.test(m)) return t('codeFaux');
+    if (/bloque/.test(m)) return t('compteBloque');
+    if (/prenom pris/.test(m)) return t('prenomPris');
+    if (/compte inconnu/.test(m)) return t('compteInconnu');
+    return t('connexionImpossible');
+  };
+
+  function actionConnexion(quoi) {
+    const etat = App.etat();
+    if (quoi === 'liste') connexion = { mode: etat.comptes.length ? 'liste' : 'nouveau', prenom: '' };
+    else if (quoi === 'nouveau') connexion = { mode: 'nouveau', prenom: connexion.prenom && connexion.mode !== 'code' ? connexion.prenom : '' };
+    else if (quoi === 'effacer') connexion.code = connexion.code.slice(0, -1);
+    else if (quoi === 'prenom-ok') {
+      const v = (ecran.querySelector('#nouveau-prenom').value || '').trim().replace(/\s+/g, ' ');
+      if (!v) connexion = { mode: 'nouveau', prenom: '', erreur: t('prenomVide') };
+      else if (etat.comptes.some(c => cleNom(c) === cleNom(v))) connexion = { mode: 'nouveau', prenom: v, erreur: t('prenomPris') };
+      else connexion = { mode: 'choisir', prenom: v, code: '' };
+    }
+    ecran.innerHTML = '';
+    afficher(etat);
+  }
+
+  async function chiffre(n) {
+    const c = connexion;
+    if (c.envoi || c.code.length >= 4) return;
+    c.code += n;
+    c.erreur = '';
+    if (c.code.length < 4) return afficher(App.etat());
+    if (c.mode === 'choisir') { connexion = { mode: 'confirmer', prenom: c.prenom, premier: c.code, code: '' }; return afficher(App.etat()); }
+    if (c.mode === 'confirmer' && c.code !== c.premier) { connexion = { mode: 'choisir', prenom: c.prenom, code: '', erreur: t('codesDifferents') }; return afficher(App.etat()); }
+    c.envoi = true;
+    afficher(App.etat());
+    try {
+      const j = await App.appel({ action: c.mode === 'code' ? 'connexion' : 'creerCompte', prenom: c.prenom, code: c.code, appareil: Push.appareil(), session: '' });
+      App.ouvrirSession({ jeton: j.session, prenom: j.moi });
+      App.ecrireLocal('maison.prenom', j.moi);
+      prenom = j.moi;
+      connexion = { mode: 'liste' };
+      App.recevoir(j);
+      Push.entretenir(prenom, true);
+    } catch (err) {
+      const msg = messageErreur(err);
+      if (/prenom pris/.test(String(err && err.message))) connexion = { mode: 'nouveau', prenom: c.prenom, erreur: msg };
+      else connexion = { mode: c.mode === 'code' ? 'code' : 'choisir', prenom: c.prenom, code: '', erreur: msg };
       afficher(App.etat());
-    };
+    }
+  }
+
+  async function changerCompte() {
+    const s = App.session();
+    App.fermerSession();
+    prenom = '';
+    connexion = { mode: 'liste' };
+    afficher(App.etat());
+    if (s) App.appel({ action: 'deconnexion', session: s.jeton }).catch(() => {});
   }
 
   // ---------------------------------------------------------------- Fenêtres (modales)
@@ -429,6 +517,10 @@
     if (!b || (!ecran.contains(b) && !modale.contains(b))) return;
     const etat = App.etat();
     const d = b.dataset;
+    if (d.compte) { connexion = { mode: 'code', prenom: d.compte, code: '' }; return afficher(etat); }
+    if (d.chiffre) return chiffre(d.chiffre);
+    if (d.connexion) return actionConnexion(d.connexion);
+    if (d.action === 'changer-compte') return changerCompte();
     if (d.statut) return App.agir({ action: 'statut', id: d.id, statut: d.statut, par: prenom });
     if (d.presence) return App.agir({ action: 'presence', prenom, statut: d.presence });
     if (d.stock) return App.agir({ action: 'stock', delta: Number(d.stock) });
@@ -438,7 +530,6 @@
     if (d.rappel) return editerRappel(etat.rappels.find(r => r.id === d.rappel));
     if (d.action === 'nouvelle-image') return editerImage(null);
     if (d.action === 'nouveau-rappel') return editerRappel(null);
-    if (d.action === 'prenom') return demanderPrenom();
     if (/^push-/.test(d.action || '')) return actionPush(d.action);
     if (d.action === 'ajouter-courses') {
       return ouvrirModale(`<h2>${e(t('ajouterCourses'))}</h2><div class="grille-petite" id="grille-courses">${tuilesCourses(etat)}</div>`, true);

@@ -566,6 +566,28 @@ a.bouton { text-decoration: none; }
 .installation input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-doux); }
 .installation .bouton { min-height: 54px; }
 
+/* Connexion : qui es-tu ? puis code à 4 chiffres */
+.connexion .chargement { justify-self: center; }
+.connexion .erreur-connexion { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--alerte-doux); color: var(--alerte); font-weight: 600; }
+.liste-comptes { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.choix-compte {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 8px; border: 1px solid var(--trait); border-radius: 20px;
+  background: var(--fond); color: var(--encre); font: 600 17px var(--police); cursor: pointer;
+}
+.choix-compte:active { transform: scale(0.97); }
+.choix-compte .avatar { width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent); color: #fff; font-size: 24px; }
+.points { display: flex; justify-content: center; gap: 18px; margin: 6px 0; }
+.points span { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--encre-2); }
+.points span.plein { background: var(--encre); border-color: var(--encre); }
+.pave { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 320px; width: 100%; justify-self: center; }
+.pave button {
+  min-height: 64px; border: none; border-radius: 20px; background: var(--fond); color: var(--encre);
+  font: 500 28px var(--police); cursor: pointer; touch-action: manipulation;
+}
+.pave button:active { background: var(--accent-doux); }
+.pave button:disabled { opacity: 0.5; }
+.pave button.discret { background: transparent; font-size: 16px; color: var(--encre-2); }
+
 @media (max-width: 520px) {
   .famille .ligne:not(.compacte) { flex-wrap: wrap; }
   .famille .ligne:not(.compacte) .boutons { width: 100%; padding-left: 58px; justify-content: flex-start; }

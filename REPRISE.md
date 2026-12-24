@@ -51,6 +51,17 @@ continuer ici. Aucun secret dans ce fichier : le dépôt est public (GitHub Page
 - **À faire** : vérifier que la notification de test arrive sur un vrai iPhone, puis faire activer chaque membre de la famille.
 - **Notifications sur son iPad** : mises de côté (voir `ROADMAP.md`).
 
+## Comptes de la famille (24/12, suite)
+
+- Demandé par le propriétaire : prénom + code à 4 chiffres, liste des inscrits à la connexion, pas de doublons. « Code oublié » : plus tard.
+- `Code.gs` : onglets `Comptes` (empreinte SHA-256 salée du code, essais, blocage) et `Sessions` (un jeton par appareil).
+  Actions `creerCompte`, `connexion`, `deconnexion`. `identifier_` remplace `par` / `de` / `prenom` par le prénom de la session ;
+  `presence`, `message`, `abonner` et une demande « de » quelqu'un sont refusées sans session. 5 codes faux : 15 min de blocage.
+- Appli : écran « Qui es-tu ? » (`famille.js`, `ecranConnexion`), pavé de chiffres, « Changer de compte » dans Plus.
+  Seul l'écran famille envoie la session (`App.utiliserSession`), fixée dans chaque action de la file d'attente.
+- Un appareil qui avait déjà un prénom le retrouve : connexion directe s'il existe, sinon création proposée avec ce prénom.
+- Pas encore essayé en vrai (seulement en mode essai et dans les tests).
+
 ## Constaté, à faire
 
 - **Le catalogue du Sheet en ligne est ancien.**

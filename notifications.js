@@ -76,12 +76,13 @@ const Push = (() => {
     if (garde) App.recevoir(await App.appel({ action: 'desabonner', jeton: garde.jeton }));
   }
 
-  // Une fois par jour (ou si le prénom a changé) : le jeton peut changer, on redonne le bon au serveur.
-  function entretenir(prenom) {
+  // Une fois par jour, ou après une connexion (force) : le jeton peut changer, et l'appareil peut changer de personne.
+  function entretenir(prenom, force) {
     const garde = App.lireLocal(CLE_JETON, null);
-    if (etat() !== 'actif' || !garde || (garde.jour === new Date().toDateString() && garde.prenom === prenom)) return;
+    if (etat() !== 'actif' || !garde) return;
+    if (!force && garde.jour === new Date().toDateString() && garde.prenom === prenom) return;
     inscrire(prenom, false).catch(() => {});
   }
 
-  return { etat, activer, tester, desactiver, entretenir };
+  return { etat, activer, tester, desactiver, entretenir, appareil };
 })();

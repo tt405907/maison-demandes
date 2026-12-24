@@ -18,6 +18,8 @@ const ONGLETS = {
   Famille: ['prenom', 'statut', 'maj'],
   Photos: ['id', 'data', 'date'],
   Abonnes: ['jeton', 'prenom', 'appareil', 'date'],
+  Comptes: ['prenom', 'code', 'sel', 'date', 'essais', 'bloque'],
+  Sessions: ['jeton', 'prenom', 'appareil', 'date'],
   Reglages: ['cle', 'valeur', 'explication'],
 };
 
@@ -94,6 +96,9 @@ const ACTIONS = {
   agenda: p => reglerAgenda_(p.lien),
   abonner: p => abonner_(p),
   desabonner: p => desabonner_(p.jeton),
+  creerCompte: p => creerCompte_(p),
+  connexion: p => connexion_(p),
+  deconnexion: p => deconnexion_(p.session),
 };
 
 function traiter_(p) {
@@ -104,6 +109,7 @@ function traiter_(p) {
   const verrou = LockService.getScriptLock();
   verrou.waitLock(15000);
   try {
+    identifier_(p);
     const extra = ACTIONS[p.action](p);
     return Object.assign(etat_(), extra || {});
   } catch (err) {
@@ -111,6 +117,69 @@ function traiter_(p) {
   } finally {
     verrou.releaseLock();
   }
+}
+
+// ---------------------------------------------------------------- Comptes de la famille (prénom + code à 4 chiffres)
+
+const ESSAIS_MAX = 5;
+const BLOCAGE_MINUTES = 15;
+const ACTIONS_FAMILLE = ['presence', 'message', 'abonner']; // impossibles sans être connecté
+
+// Qui agit : le prénom vient de la session ouverte avec le code, jamais de ce que l'appareil annonce.
+// Son iPad n'a pas de session : ses demandes et ses « Done » restent les siens.
+function identifier_(p) {
+  if (['creerCompte', 'connexion', 'deconnexion'].indexOf(p.action) >= 0) return;
+  const session = p.session ? lireTable_('Sessions').find(s => s.jeton === String(p.session)) : null;
+  if (p.session && !session) throw new Error('session'); // supprimée dans le Sheet : il faut se reconnecter
+  const qui = session ? String(session.prenom) : '';
+  if (!qui && (ACTIONS_FAMILLE.indexOf(p.action) >= 0 || (p.action === 'demande' && p.de))) throw new Error('session');
+  p.de = qui;
+  p.prenom = qui;
+  if (p.action === 'statut') p.par = qui || (String(p.par || '') === String(reglage_('NOM')) ? String(p.par) : '');
+}
+
+// Deux prénoms qui ne diffèrent que par les majuscules, les accents ou les espaces sont le même compte.
+const cleNom_ = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+// Le code n'est jamais gardé en clair : seulement son empreinte, salée (préfixes pour que le Sheet garde du texte).
+function empreinte_(sel, code) {
+  return 'h' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, sel + ':' + code, Utilities.Charset.UTF_8));
+}
+
+function creerCompte_(p) {
+  const prenom = texteCourt_(p.prenom, 30).replace(/\s+/g, ' ');
+  if (!prenom) throw new Error('prenom');
+  if (!/^\d{4}$/.test(String(p.code || ''))) throw new Error('code');
+  if (lireTable_('Comptes').some(c => cleNom_(c.prenom) === cleNom_(prenom))) throw new Error('prenom pris');
+  const sel = 's' + aleatoire_(16);
+  ajouter_('Comptes', { prenom: prenom, code: empreinte_(sel, String(p.code)), sel: sel, date: new Date(), essais: 0, bloque: '' });
+  return { session: ouvrirSession_(prenom, p.appareil), moi: prenom };
+}
+
+// 5 codes faux de suite : le compte est bloqué 15 minutes (sinon on pourrait essayer les 10 000 codes).
+function connexion_(p) {
+  const c = lireTable_('Comptes').find(x => cleNom_(x.prenom) === cleNom_(p.prenom));
+  if (!c) throw new Error('compte inconnu');
+  if (c.bloque && new Date(c.bloque).getTime() > Date.now()) throw new Error('bloque');
+  if (empreinte_(String(c.sel), String(p.code || '')) !== String(c.code)) {
+    const essais = (Number(c.essais) || 0) + 1;
+    if (essais >= ESSAIS_MAX) modifier_('Comptes', c._ligne, { essais: 0, bloque: new Date(Date.now() + BLOCAGE_MINUTES * 60000) });
+    else modifier_('Comptes', c._ligne, { essais: essais });
+    throw new Error(essais >= ESSAIS_MAX ? 'bloque' : 'code faux');
+  }
+  if (Number(c.essais) || c.bloque) modifier_('Comptes', c._ligne, { essais: 0, bloque: '' });
+  return { session: ouvrirSession_(String(c.prenom), p.appareil), moi: String(c.prenom) };
+}
+
+function ouvrirSession_(prenom, appareil) {
+  const jeton = 'j' + Utilities.getUuid().replace(/-/g, '') + aleatoire_(8);
+  ajouter_('Sessions', { jeton: jeton, prenom: prenom, appareil: texteCourt_(appareil, 30), date: new Date() });
+  return jeton;
+}
+
+function deconnexion_(jeton) {
+  const s = lireTable_('Sessions').find(x => x.jeton === String(jeton || ''));
+  if (s) feuille_('Sessions').deleteRow(s._ligne);
 }
 
 function etat_() {
@@ -142,6 +211,7 @@ function etat_() {
     agenda: agenda_(),
     agendaLien: !!reglage_('AGENDA'),
     abonnes: lireTable_('Abonnes').filter(a => a.jeton).map(a => ({ prenom: a.prenom, appareil: a.appareil })),
+    comptes: lireTable_('Comptes').filter(c => c.prenom).map(c => String(c.prenom)).sort((a, b) => a.localeCompare(b)),
     push: !!PropertiesService.getScriptProperties().getProperty('FCM_COMPTE_SERVICE'),
   };
 }
@@ -210,7 +280,7 @@ function changerStatut_(p) {
 
   const l = libelle_(d);
   // Prévenir les autres qu'une personne s'en occupe, pour ne pas venir à trois.
-  if (d.type === 'maintenant' && p.statut === 'vu' && d.statut === 'nouveau') {
+  if (d.type === 'maintenant' && p.statut === 'vu' && d.statut === 'nouveau' && p.par) {
     envoyer_({ titre: texte_(p.par + ' s\'en occupe', p.par + ' is on it'), message: l, priorite: 2, sauf: p.par });
   }
   if (d.type === 'maintenant' && p.statut === 'annule' && d.statut === 'nouveau') {

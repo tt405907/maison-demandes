@@ -20,9 +20,13 @@ let ok = 0;
 const test = (nom, f) => { f(); ok++; console.log('✓ ' + nom); };
 
 serveur().installer();
+// Comptes de la famille : session(prénom) crée le compte (code 1234) une fois et renvoie la session de cet appareil.
+const sessions = {};
+const session = (prenom) => sessions[prenom] || (sessions[prenom] = appel({ action: 'creerCompte', prenom, code: '1234', appareil: 'iPhone' }).session);
+const par = (prenom, corps) => appel(Object.assign({ session: session(prenom) }, corps));
 // Un appareil inscrit aux notifications Firebase : notifs() renvoie ce qu'il reçoit.
 memoire.props.FCM_COMPTE_SERVICE = JSON.stringify({ project_id: 'essai', client_email: 'x@essai.iam.gserviceaccount.com', private_key: 'cle' });
-appel({ action: 'abonner', jeton: 'jeton-test-' + 'x'.repeat(30), prenom: 'Test', appareil: 'iPhone' });
+par('Test', { action: 'abonner', jeton: 'jeton-test-' + 'x'.repeat(30), appareil: 'iPhone' });
 
 test('mauvaise clé refusée', () => {
   const r = JSON.parse(serveur().doPost({ postData: { contents: JSON.stringify({ k: 'faux', action: 'etat' }) } }).getContent());
@@ -47,7 +51,7 @@ test('demande immédiate → notification, et pas de doublon au renvoi', () => {
 });
 
 test('« j\'arrive » prévient les autres', () => {
-  const r = appel({ action: 'statut', id: 'a1', statut: 'vu', par: 'Marie' });
+  const r = par('Marie', { action: 'statut', id: 'a1', statut: 'vu' });
   assert.strictEqual(r.demandes.find(d => d.id === 'a1').par, 'Marie');
   assert.ok(notifs()[0].title.includes('Marie'));
 });
@@ -56,7 +60,7 @@ test('courses : un produit une seule fois ; ajout par la famille sans notificati
   appel({ action: 'demande', id: 'c1', element: 'bacon' });
   appel({ action: 'demande', id: 'c2', element: 'bacon' });
   assert.strictEqual(notifs().length, 1);
-  const r = appel({ action: 'demande', id: 'c3', element: 'chips', de: 'Paul' });
+  const r = par('Paul', { action: 'demande', id: 'c3', element: 'chips' });
   assert.strictEqual(notifs().length, 0);
   assert.strictEqual(r.demandes.filter(d => d.type === 'courses' && d.statut === 'nouveau').length, 2);
 });
@@ -109,7 +113,7 @@ test('photo prise par lui → envie', () => {
 });
 
 test('message de la famille, vu par lui → notification', () => {
-  appel({ action: 'message', id: 'm1', element: 'm-10min', de: 'Marie' });
+  par('Marie', { action: 'message', id: 'm1', element: 'm-10min' });
   let r = appel({ action: 'etat' });
   assert.strictEqual(r.messages[0].lu, false);
   notifs();
@@ -137,8 +141,8 @@ test('rappel déclenché à l\'heure, une seule fois, alerte si non fait', () =>
 });
 
 test('présence de la famille', () => {
-  appel({ action: 'presence', prenom: 'Marie', statut: 'travail' });
-  const r = appel({ action: 'presence', prenom: 'marie', statut: 'maison' });
+  par('Marie', { action: 'presence', statut: 'travail' });
+  const r = par('Marie', { action: 'presence', statut: 'maison' });
   assert.strictEqual(r.famille.length, 1);
   assert.strictEqual(r.famille[0].statut, 'maison');
 });
@@ -148,7 +152,7 @@ test('résumé du soir et archivage', () => {
   serveur().resumeDuSoir();
   assert.ok(notifs()[0].title.includes('Courses à faire'));
   const d = memoire.feuilles.Demandes.find(l => l[0] === 'a1');
-  appel({ action: 'statut', id: 'a1', statut: 'fait', par: 'Marie' });
+  par('Marie', { action: 'statut', id: 'a1', statut: 'fait' });
   d[12] = new Date(Date.now() - 40 * 86400000);
   serveur().resumeDuSoir();
   assert.ok(memoire.feuilles.Archive.some(l => l[0] === 'a1'));
@@ -209,18 +213,20 @@ test('notifications Firebase : abonnement, envoi, « s\'en occupe » pas renvoy�
   const a = (corps) => JSON.parse(s().doPost({ postData: { contents: JSON.stringify(Object.assign({ k: m.props.CLE }, corps)) } }).getContent());
   a({ action: 'initCatalogue', items: CATALOGUE });
   const jMarie = 'jeton-marie-' + 'x'.repeat(30), jPaul = 'jeton-paul-' + 'x'.repeat(30);
+  const sMarie = a({ action: 'creerCompte', prenom: 'Marie', code: '1111' }).session;
+  const sPaul = a({ action: 'creerCompte', prenom: 'Paul', code: '2222' }).session;
 
   // Sans compte de service : on garde la liste, rien ne part vers Firebase.
-  let r = a({ action: 'abonner', jeton: jMarie, prenom: 'Marie', appareil: 'iPhone', essai: true });
+  let r = a({ action: 'abonner', session: sMarie, jeton: jMarie, appareil: 'iPhone', essai: true });
   assert.deepStrictEqual(r.abonnes, [{ prenom: 'Marie', appareil: 'iPhone' }]);
   assert.strictEqual(r.push, false);
   assert.strictEqual(g.push.length, 0);
   assert.strictEqual(r.abonnes.some(x => x.jeton), false, 'les jetons ne sont jamais renvoyés aux appareils');
 
   m.props.FCM_COMPTE_SERVICE = JSON.stringify({ project_id: 'essai', client_email: 'x@essai.iam.gserviceaccount.com', private_key: 'cle' });
-  a({ action: 'abonner', jeton: jMarie, prenom: 'Marie', appareil: 'iPhone' }); // même jeton : pas de doublon
-  r = a({ action: 'abonner', jeton: jPaul, prenom: 'Paul', appareil: 'iPhone', essai: true });
-  assert.strictEqual(r.abonnes.length, 2);
+  a({ action: 'abonner', session: sMarie, jeton: jMarie, appareil: 'iPhone' }); // même jeton : pas de doublon
+  r = a({ action: 'abonner', session: sPaul, jeton: jPaul, prenom: 'Marie', appareil: 'iPhone', essai: true }); // le prénom annoncé est ignoré
+  assert.deepStrictEqual(r.abonnes.map(x => x.prenom), ['Marie', 'Paul']);
   assert.strictEqual(r.push, true);
   assert.deepStrictEqual(g.push.splice(0).map(x => x.token), [jPaul], 'le test ne part que vers cet appareil');
 
@@ -230,7 +236,7 @@ test('notifications Firebase : abonnement, envoi, « s\'en occupe » pas renvoy�
   assert.strictEqual(envois[0].data.urgent, '1');
   assert.strictEqual(envois[0].webpush.headers.Urgency, 'high');
 
-  a({ action: 'statut', id: 'u1', statut: 'vu', par: 'Marie' });
+  a({ action: 'statut', session: sMarie, id: 'u1', statut: 'vu' });
   assert.deepStrictEqual(g.push.splice(0).map(x => x.token), [jPaul]);
 
   perimes.add(jPaul);
@@ -243,4 +249,54 @@ test('notifications Firebase : abonnement, envoi, « s\'en occupe » pas renvoy�
   assert.strictEqual(r.abonnes.length, 0);
 });
 
+test('comptes : création, prénom unique, connexion avec le code, blocage après 5 erreurs, session obligatoire', () => {
+  let r = appel({ action: 'creerCompte', prenom: '  Théo ', code: '4321', appareil: 'iPhone' });
+  assert.ok(r.session && r.session.length > 30);
+  assert.strictEqual(r.moi, 'Théo');
+  assert.ok(r.comptes.includes('Théo'));
+  const ligne = memoire.feuilles.Comptes.find(l => l[0] === 'Théo');
+  assert.ok(!ligne.includes('4321'), 'le code n\'est jamais gardé en clair');
+
+  for (const doublon of ['theo', 'THÉO', 'Theo ']) {
+    assert.ok(/prenom pris/.test(appel({ action: 'creerCompte', prenom: doublon, code: '1111' }).erreur), doublon + ' refusé');
+  }
+  assert.ok(/code/.test(appel({ action: 'creerCompte', prenom: 'Léa', code: '12a4' }).erreur), 'code à 4 chiffres seulement');
+  assert.ok(/code/.test(appel({ action: 'creerCompte', prenom: 'Léa', code: '123' }).erreur));
+
+  r = appel({ action: 'connexion', prenom: 'theo', code: '4321', appareil: 'iPad' });
+  assert.strictEqual(r.moi, 'Théo');
+  const sTheo = r.session;
+  assert.strictEqual(memoire.feuilles.Sessions.filter(l => l[1] === 'Théo').length, 2, 'une session par appareil');
+
+  // Le prénom vient de la session : impossible de répondre au nom d'un autre.
+  appel({ action: 'demande', id: 'id1', element: 'coucher' });
+  notifs();
+  r = appel({ action: 'statut', session: sTheo, id: 'id1', statut: 'vu', par: 'Marie' });
+  assert.strictEqual(r.demandes.find(d => d.id === 'id1').par, 'Théo');
+  assert.ok(notifs()[0].title.includes('Théo'));
+  r = appel({ action: 'statut', id: 'id1', statut: 'fait', par: 'Marie' });
+  assert.strictEqual(r.demandes.find(d => d.id === 'id1').par, 'Théo', 'sans session, le prénom annoncé est ignoré');
+  assert.ok(/session/.test(appel({ action: 'presence', prenom: 'Marie', statut: 'travail' }).erreur));
+  assert.ok(/session/.test(appel({ action: 'demande', id: 'id2', element: 'chips', de: 'Marie' }).erreur));
+  assert.ok(/session/.test(appel({ action: 'abonner', jeton: 'x'.repeat(40) }).erreur));
+  assert.ok(/session/.test(appel({ action: 'etat', session: 'jfausse' }).erreur), 'session inconnue : il faut se reconnecter');
+
+  // Son « Done » sur un rappel garde son prénom (réglage NOM), sans session.
+  appel({ action: 'demande', id: 'id3', element: 'coucher' });
+  r = appel({ action: 'statut', id: 'id3', statut: 'fait', par: r.nom || 'Il' });
+  assert.strictEqual(r.demandes.find(d => d.id === 'id3').par, r.nom);
+
+  for (let i = 1; i <= 4; i++) assert.ok(/code faux/.test(appel({ action: 'connexion', prenom: 'Théo', code: '0000' }).erreur));
+  assert.ok(/bloque/.test(appel({ action: 'connexion', prenom: 'Théo', code: '0000' }).erreur), '5e erreur : bloqué');
+  assert.ok(/bloque/.test(appel({ action: 'connexion', prenom: 'Théo', code: '4321' }).erreur), 'même le bon code attend 15 minutes');
+  const compte = memoire.feuilles.Comptes.find(l => l[0] === 'Théo');
+  compte[5] = new Date(Date.now() - 1000); // 15 minutes plus tard
+  assert.strictEqual(appel({ action: 'connexion', prenom: 'Théo', code: '4321' }).moi, 'Théo');
+  assert.ok(/compte inconnu/.test(appel({ action: 'connexion', prenom: 'Personne', code: '1234' }).erreur));
+
+  r = appel({ action: 'deconnexion', session: sTheo });
+  assert.ok(r.ok);
+  assert.ok(/session/.test(appel({ action: 'etat', session: sTheo }).erreur), 'session fermée');
+  notifs();
+});
 console.log(`\n${ok} tests réussis`);

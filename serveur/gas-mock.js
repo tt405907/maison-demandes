@@ -110,6 +110,18 @@
       Utilities: {
         formatDate,
         computeRsaSha256Signature: () => [1, 2, 3],
+        // Empreinte d'imitation (pas cryptographique) : il suffit qu'elle soit stable et différente d'un texte à l'autre.
+        DigestAlgorithm: { SHA_256: 'SHA_256' }, Charset: { UTF_8: 'UTF_8' },
+        computeDigest: (algo, texte) => {
+          const octets = [];
+          let h = 2166136261;
+          for (let tour = 0; tour < 32; tour++) {
+            for (let i = 0; i < texte.length; i++) { h ^= texte.charCodeAt(i) + tour; h = Math.imul(h, 16777619) >>> 0; }
+            octets.push(h & 255);
+          }
+          return octets;
+        },
+        getUuid: () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, () => Math.floor(Math.random() * 16).toString(16)),
         base64EncodeWebSafe: (x) => (typeof Buffer !== 'undefined' ? Buffer.from(typeof x === 'string' ? x : Uint8Array.from(x)).toString('base64')
           : btoa(typeof x === 'string' ? unescape(encodeURIComponent(x)) : String.fromCharCode(...x))).replace(/\+/g, '-').replace(/\//g, '_'),
       },
