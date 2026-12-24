@@ -3,6 +3,14 @@
 Résumé du travail fait sur l'appli de Rikki dans une conversation Claude ouverte pour la boutique Shopify, pour pouvoir
 continuer ici. Aucun secret dans ce fichier : le dépôt est public (GitHub Pages).
 
+## Versions (règle du propriétaire, 24/12)
+
+- **V0** = étiquette Git `v0`, sur `main` : la version présentée à la famille le 24/12 au soir.
+- **`main` = ce que la famille utilise** (GitHub Pages publie `main`). On n'y touche plus sans le feu vert du propriétaire.
+- **Tout nouveau travail se fait sur la branche `dev`** (version de développement : V0.5, V0.6… selon l'ampleur).
+- Le passage en production (fusion de `dev` dans `main`, nouvelle étiquette) se fait **uniquement quand le propriétaire le demande**.
+- Pareil pour le serveur : le `Code.gs` collé dans Apps Script reste celui de la V0. Un `Code.gs` modifié sur `dev` ne se colle qu'au passage en production.
+
 ## L'appli en deux mots
 
 - Rikki, le beau-père, a eu un AVC : il parle très mal et comprend surtout les images. Il lit l'anglais lentement.
