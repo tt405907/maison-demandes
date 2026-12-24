@@ -253,8 +253,12 @@
           <span class="avatar">${e(initiale(p))}</span><span>${e(p)}</span></button>`).join('')}</div>
         <button class="bouton" data-connexion="nouveau">${icone('plus')}${e(t('pasDansLaListe'))}</button>`;
     } else if (c.mode === 'nouveau') {
-      html = `<h2>${e(t('nouveauCompte'))}</h2>
-        <p>${e(c.info || (etat.comptes.length ? t('tonPrenom') : t('premierCompte')))}</p>${erreur}
+      // Menu des inscrits en premier : celui qui ne lit pas le texte voit quand même son prénom et le choisit.
+      const menu = etat.comptes.length ? `<label>${e(t('dejaInscrit'))}<select id="choix-compte">
+          <option value="">${e(t('choisisPrenom'))}</option>${etat.comptes.map(p => `<option value="${e(p)}">${e(p)}</option>`).join('')}
+        </select></label><p class="ou">${e(t('ouNouveau'))}</p>` : '';
+      html = `<h2>${e(t('nouveauCompte'))}</h2>${menu}
+        ${c.info || !etat.comptes.length ? `<p>${e(c.info || t('premierCompte'))}</p>` : ''}${erreur}
         <label>${e(t('tonPrenom'))}<input id="nouveau-prenom" type="text" autocomplete="given-name" maxlength="30" value="${e(c.prenom || '')}"></label>
         <button class="bouton principal" data-connexion="prenom-ok">${e(t('valider'))}</button>${retour}`;
     } else {
@@ -269,6 +273,13 @@
     ecran.innerHTML = `<section class="carte installation connexion">${html}</section>`;
     const champ = ecran.querySelector('#nouveau-prenom');
     if (champ) champ.addEventListener('keydown', ev => { if (ev.key === 'Enter') actionConnexion('prenom-ok'); });
+    const menu = ecran.querySelector('#choix-compte');
+    if (menu) menu.addEventListener('change', () => {
+      if (!menu.value) return;
+      connexion = { mode: 'code', prenom: menu.value, code: '' };
+      ecran.innerHTML = '';
+      afficher(App.etat());
+    });
   }
 
   const messageErreur = (err) => {

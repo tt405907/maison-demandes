@@ -111,7 +111,11 @@ const verifier = (cond, texte) => { if (!cond) throw new Error('ÉCHEC : ' + tex
   await fam.click('[data-action="changer-compte"]');
   await fam.waitForSelector('[data-compte="Marie"]');
   verifier(await fam.isVisible('[data-compte="Essai"]'), 'famille : après « Changer de compte », la liste montre tous les inscrits');
-  await fam.click('[data-compte="Marie"]');
+  await fam.click('[data-connexion="nouveau"]');
+  await fam.screenshot({ path: sortie + '/famille-nouveau-compte.png' });
+  await fam.selectOption('#choix-compte', 'Marie');
+  await fam.waitForSelector('[data-chiffre="0"]');
+  verifier((await fam.textContent('.connexion h2')).includes('Marie'), 'famille : le menu des inscrits mène au code de la personne choisie');
   await taperCode('0000');
   await fam.waitForSelector('.erreur-connexion');
   verifier((await fam.textContent('.erreur-connexion')).includes('pas le bon code'), 'famille : mauvais code refusé');

@@ -568,6 +568,14 @@ a.bouton { text-decoration: none; }
 
 /* Connexion : qui es-tu ? puis code à 4 chiffres */
 .connexion .chargement { justify-self: center; }
+.connexion select {
+  font: 16px var(--systeme); color: var(--encre); padding: 14px; border: 1px solid var(--trait); border-radius: 14px; background: var(--fond);
+  -webkit-appearance: none; appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--encre-2) 50%), linear-gradient(135deg, var(--encre-2) 50%, transparent 50%);
+  background-position: calc(100% - 22px) 50%, calc(100% - 16px) 50%; background-size: 6px 6px; background-repeat: no-repeat;
+}
+.connexion select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-doux); }
+.connexion .ou { font-size: 14px; text-align: center; }
 .connexion .erreur-connexion { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--alerte-doux); color: var(--alerte); font-weight: 600; }
 .liste-comptes { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
 .choix-compte {
