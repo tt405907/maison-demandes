@@ -185,9 +185,6 @@
         </div>
       </section>
       ${groupe(t('push'), blocPush(etat))}
-      ${groupe(t('alertes'), `<p class="aide dans-carte">${e(t('alertesAide'))}</p>
-        <div class="copie"><code>${e(etat.topic)}</code><button class="bouton petit" data-copier="${e(etat.topic)}">${icone('copier')}${e(t('copier'))}</button></div>
-        ${etat.topic ? `<div class="copie"><a class="bouton petit principal" href="${e(lienNtfy(etat))}">${e(t('ntfyOuvrir'))}</a><button class="bouton petit" data-qr-ntfy="1">${icone('qr')}QR</button></div>` : ''}`)}
       ${liens ? groupe(t('liens'), liens) : ''}
       ${groupe(t('reglages'), `<button class="ligne ligne-bouton" data-action="prenom">
           <span class="mini">${icone('personne')}</span><span class="texte"><strong>${e(prenom)}</strong><small>${e(t('jeSuis'))}</small></span>${icone('crayon', 'discret')}</button>`)}
@@ -268,16 +265,6 @@
       <p class="aide">${e(t('qrEnsuite'))}</p>
       <p class="aide">${e(t('qrAttention'))}</p>
       <a class="bouton principal lien-affiche" href="${e(affiche)}" target="_blank" rel="noopener">${icone('image')}${e(t('qrAffiche'))}</a>`);
-  }
-
-  // Abonnement ntfy en un geste : lien ntfy:// (documenté pour Android, à essayer sur iPhone), le canal reste copiable.
-  function lienNtfy(etat) { return `ntfy://ntfy.sh/${encodeURIComponent(etat.topic)}?display=${encodeURIComponent(etat.nom || 'Rikki')}`; }
-  function montrerQrNtfy() {
-    const etat = App.etat();
-    ouvrirModale(`<h2>${e(t('ntfyTitre'))}</h2>
-      ${svgQr(lienNtfy(etat))}
-      <p class="aide">${e(t('ntfyAide'))}</p>
-      <div class="copie"><code>${e(etat.topic)}</code><button class="bouton petit" data-copier="${e(etat.topic)}">${icone('copier')}${e(t('copier'))}</button></div>`);
   }
 
   // Ajout aux courses depuis l'écran famille : la liste se met à jour pendant que la fenêtre est ouverte.
@@ -457,7 +444,6 @@
       return ouvrirModale(`<h2>${e(t('ajouterCourses'))}</h2><div class="grille-petite" id="grille-courses">${tuilesCourses(etat)}</div>`, true);
     }
     if (d.qr) return montrerQr(d.qr);
-    if (d.qrNtfy) return montrerQrNtfy();
     if (d.copier) {
       try { await navigator.clipboard.writeText(d.copier); b.textContent = t('copie'); } catch (err) { prompt('', d.copier); }
       return;

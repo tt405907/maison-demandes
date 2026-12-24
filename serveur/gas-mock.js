@@ -6,6 +6,7 @@
     const etat = (options.charger && options.charger()) || { feuilles: {}, props: {} };
     const notifications = [];
     const push = []; // messages envoyés à Firebase ; options.reponsePush(jeton) → code HTTP (200 par défaut)
+    // notifications : les mêmes, en résumé { title, message, priority } (un par appareil inscrit).
     const sauver = () => options.sauver && options.sauver(etat);
 
     function Feuille(nom) {
@@ -81,12 +82,14 @@
       LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
       ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (s) => ({ setMimeType() { return this; }, getContent: () => s }) },
       UrlFetchApp: { fetchAll: (requetes) => requetes.map(r => services.UrlFetchApp.fetch(r.url, r)), fetch: (url, o) => {
-        if (/^https:\/\/ntfy\.sh\//.test(url)) { notifications.push(JSON.parse(o.payload)); return { getResponseCode: () => 200 }; }
         if (/^https:\/\/oauth2\.googleapis\.com\/token/.test(url)) return { getResponseCode: () => 200, getContentText: () => '{"access_token":"jeton-essai"}' };
         if (/^https:\/\/fcm\.googleapis\.com\//.test(url)) {
           const m = JSON.parse(o.payload).message;
           const code = options.reponsePush ? options.reponsePush(m.token) : 200;
-          if (code === 200) push.push(m);
+          if (code === 200) {
+            push.push(m);
+            notifications.push({ title: m.data.titre, message: m.data.message, priority: Number(m.data.priorite) });
+          }
           return { getResponseCode: () => code, getContentText: () => (code === 200 ? '{}' : '{"error":{"status":"NOT_FOUND"}}') };
         }
         // Autres adresses (agenda .ics) : options.telecharger(url) → texte, sinon requête synchrone du navigateur.

@@ -1,7 +1,7 @@
 /**
  * Petit serveur de la famille (Google Apps Script, lié à un Google Sheet).
  * - Garde le catalogue d'images, les demandes, les messages, les rappels et les photos dans le Sheet.
- * - Envoie les notifications aux iPhones : Firebase (appli famille installée) et ntfy.sh en secours.
+ * - Envoie les notifications aux iPhones de la famille par Firebase (appli famille installée sur l'écran d'accueil).
  * - Toutes les 5 minutes : relance les demandes sans réponse et déclenche les rappels.
  * - Chaque soir : résumé des courses + rangement des vieilles demandes.
  *
@@ -28,7 +28,6 @@ const REGLAGES_DEFAUT = [
   ['RELANCES_MAX', 3, 'Nombre maximum de relances par demande'],
   ['RAPPEL_ALERTE_MINUTES', 20, 'Prévenir la famille si un rappel n\'est pas validé après ce nombre de minutes'],
   ['HEURE_RESUME', 17, 'Heure du résumé des courses (heure de Paris). Relancer « installer » après un changement.'],
-  ['LIEN_FAMILLE', '', 'Lien famille (ouvert quand on touche une notification). Facultatif.'],
   ['ID_BONBONNE', 'bonbonne', 'Tuile qui signale une bonbonne vide'],
   ['ID_BONBONNE_COURSES', 'bonbonne-achat', 'Produit ajouté aux courses quand la réserve est basse'],
   ['STOCK_BONBONNES', 2, 'Bonbonnes pleines en réserve (mis à jour par l\'appli)'],
@@ -52,7 +51,6 @@ function installer() {
 
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('CLE')) props.setProperty('CLE', aleatoire_(10));
-  if (!props.getProperty('TOPIC')) props.setProperty('TOPIC', 'maison-' + aleatoire_(14));
 
   ScriptApp.getProjectTriggers().forEach(d => ScriptApp.deleteTrigger(d));
   ScriptApp.newTrigger('tacheReguliere').timeBased().everyMinutes(5).create();
@@ -60,7 +58,7 @@ function installer() {
 
   SpreadsheetApp.getActive().setSpreadsheetTimeZone(FUSEAU);
   Logger.log('CLÉ (à coller dans l\'appli) : ' + props.getProperty('CLE'));
-  Logger.log('CANAL ntfy (à mettre dans l\'appli ntfy des iPhones) : ' + props.getProperty('TOPIC'));
+  if (!props.getProperty('FCM_COMPTE_SERVICE')) Logger.log('Notifications : coller la clé du compte de service Firebase dans la propriété du script FCM_COMPTE_SERVICE (voir README).');
 }
 
 /** Pour changer de clé (si un lien a été partagé par erreur) : lancer cette fonction puis renvoyer les liens. */
@@ -127,7 +125,6 @@ function etat_() {
   return {
     ok: true,
     nom: reglage_('NOM'),
-    topic: PropertiesService.getScriptProperties().getProperty('TOPIC'),
     stock: Number(reglage_('STOCK_BONBONNES')) || 0,
     catalogue: lireTable_('Catalogue').filter(i => i.id).map(i => ({
       id: String(i.id), type: i.type, cat: i.cat, emoji: i.emoji, image: i.image || '', fr: i.fr, en: i.en,
@@ -406,36 +403,12 @@ function archiver_() {
   messages.forEach(l => feuille_('Messages').deleteRow(l));
 }
 
-// ---------------------------------------------------------------- Notifications (Firebase + ntfy.sh)
+// ---------------------------------------------------------------- Notifications (Firebase)
 
 // Firebase envoie directement à l'appli famille installée sur chaque iPhone (bouton « Activer » dans ⚙️ Plus).
-// ntfy reste en secours tant que tout le monde n'est pas passé à Firebase.
-function envoyer_(n) {
-  envoyerPush_(n);
-  envoyerNtfy_(n);
-}
 
 // Titre « Rikki · URGENT » : son prénom puis le contexte, en toutes lettres.
 function titreNom_(suite) { return reglage_('NOM') + ' · ' + suite; }
-
-function envoyerNtfy_(n) {
-  const corps = {
-    topic: PropertiesService.getScriptProperties().getProperty('TOPIC'),
-    title: n.titre,
-    message: n.message,
-    priority: n.priorite || 3,
-  };
-  const lien = String(reglage_('LIEN_FAMILLE') || '').trim();
-  if (/^https:\/\//i.test(lien)) corps.click = lien;
-  try {
-    const r = UrlFetchApp.fetch('https://ntfy.sh/', { method: 'post', contentType: 'application/json', payload: JSON.stringify(corps), muteHttpExceptions: true });
-    const code = r.getResponseCode();
-    if (code >= 400) console.error('ntfy a refusé (' + code + ') : ' + r.getContentText());
-    else console.log('ntfy : envoyé (' + code + ')' + (corps.click ? ', avec lien famille' : ', sans lien'));
-  } catch (err) {
-    console.error('ntfy : ' + err);
-  }
-}
 
 function abonner_(p) {
   const jeton = String(p.jeton || '');
@@ -443,7 +416,7 @@ function abonner_(p) {
   const existant = lireTable_('Abonnes').find(a => a.jeton === jeton);
   const ligne = { jeton: jeton, prenom: String(p.prenom || ''), appareil: String(p.appareil || ''), date: new Date() };
   if (existant) modifier_('Abonnes', existant._ligne, ligne); else ajouter_('Abonnes', ligne);
-  if (p.essai) envoyerPush_({ titre: texte_('Notifications activées', 'Notifications on'), message: texte_('Cet iPhone recevra les demandes de ', 'This iPhone will get requests from ') + reglage_('NOM') + '.' }, jeton);
+  if (p.essai) envoyer_({ titre: texte_('Notifications activées', 'Notifications on'), message: texte_('Cet iPhone recevra les demandes de ', 'This iPhone will get requests from ') + reglage_('NOM') + '.' }, jeton);
 }
 
 function desabonner_(jeton) {
@@ -458,7 +431,7 @@ function compteService_() {
   try { return JSON.parse(brut); } catch (err) { console.error('FCM_COMPTE_SERVICE n\'est pas un JSON valide'); return null; }
 }
 
-function envoyerPush_(n, seulement) {
+function envoyer_(n, seulement) {
   const compte = compteService_();
   if (!compte) return;
   let abonnes = lireTable_('Abonnes').filter(a => a.jeton);
@@ -473,7 +446,7 @@ function envoyerPush_(n, seulement) {
       url: url, method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + acces }, muteHttpExceptions: true,
       payload: JSON.stringify({ message: {
         token: String(a.jeton),
-        data: { titre: String(n.titre || ''), message: String(n.message || ''), urgent: priorite >= 5 ? '1' : '' },
+        data: { titre: String(n.titre || ''), message: String(n.message || ''), urgent: priorite >= 5 ? '1' : '', priorite: String(priorite) },
         webpush: { headers: { Urgency: priorite >= 4 ? 'high' : 'normal', TTL: '86400' } },
       } }),
     })));

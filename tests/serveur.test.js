@@ -20,6 +20,9 @@ let ok = 0;
 const test = (nom, f) => { f(); ok++; console.log('✓ ' + nom); };
 
 serveur().installer();
+// Un appareil inscrit aux notifications Firebase : notifs() renvoie ce qu'il reçoit.
+memoire.props.FCM_COMPTE_SERVICE = JSON.stringify({ project_id: 'essai', client_email: 'x@essai.iam.gserviceaccount.com', private_key: 'cle' });
+appel({ action: 'abonner', jeton: 'jeton-test-' + 'x'.repeat(30), prenom: 'Test', appareil: 'iPhone' });
 
 test('mauvaise clé refusée', () => {
   const r = JSON.parse(serveur().doPost({ postData: { contents: JSON.stringify({ k: 'faux', action: 'etat' }) } }).getContent());
@@ -226,7 +229,6 @@ test('notifications Firebase : abonnement, envoi, « s\'en occupe » pas renvoy�
   assert.strictEqual(envois.length, 2);
   assert.strictEqual(envois[0].data.urgent, '1');
   assert.strictEqual(envois[0].webpush.headers.Urgency, 'high');
-  assert.strictEqual(g.notifications.splice(0).length, 1, 'ntfy reste en secours');
 
   a({ action: 'statut', id: 'u1', statut: 'vu', par: 'Marie' });
   assert.deepStrictEqual(g.push.splice(0).map(x => x.token), [jPaul]);

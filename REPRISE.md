@@ -11,7 +11,7 @@ continuer ici. Aucun secret dans ce fichier : le dépôt est public (GitHub Page
   - `index.html` pour lui (anglais par défaut) ;
   - `famille.html` pour la famille (français).
 - **Serveur** : Google Apps Script lié à un Google Sheet (`serveur/Code.gs`), avec les onglets Catalogue, Demandes,
-  Reglages et Archive. Les notifications passent par **ntfy.sh**.
+  Reglages et Archive. Les notifications passent par **Firebase** (ntfy.sh retiré le 24/12).
 - **Exigence du propriétaire** : aucun compte et aucun Claude dans l'appli, juste un lien.
   - Le lien contient `?s=<adresse /exec>&k=<clé>`. Il est dans le QR de l'affiche `Bureau\Rikki Access\rikki-access-famille.png`.
   - Toute la famille partage le même lien. Chacun donne son prénom une fois par appareil, et ses actions sont signées de ce prénom.
@@ -20,7 +20,7 @@ continuer ici. Aucun secret dans ce fichier : le dépôt est public (GitHub Page
 
 ## Fait le 24/12
 
-1. **Vérification avant de donner l'appli** : 14 tests serveur réussis, tests navigateur réussis, aucune erreur JavaScript.
+1. **Vérification avant de donner l'appli** : 14 tests serveur (15 depuis Firebase) réussis, tests navigateur réussis, aucune erreur JavaScript.
    - Pour lancer les tests navigateur, il faut `playwright-core` (absent du dépôt). L'installer à part, puis :
      `$env:PLAYWRIGHT="<chemin>\node_modules\playwright-core"; node tests/navigateur.test.js <dossier-captures>`.
 2. **« For later »** (commit 06a743a) : seulement les endroits où il demande à aller, dans cet ordre :
@@ -34,10 +34,6 @@ continuer ici. Aucun secret dans ce fichier : le dépôt est public (GitHub Page
      Les anciennes tuiles sont passées en `actif = FALSE`.
    - Défaut : Vêtements, Coiffeur et Docteur s'affichent avant Cap 3000, car leurs lignes existaient déjà dans le Sheet.
      Pour corriger l'ordre, déplacer les lignes à la main dans l'onglet Catalogue.
-3. **Alertes ntfy** (commit ae853bb), dans l'appli famille, Plus → « Recevoir les alertes sur l'iPhone » :
-   - bouton **Ouvrir dans ntfy** et bouton **QR**, qui ouvrent `ntfy://ntfy.sh/<canal>?display=<nom>` ;
-   - le canal reste copiable (bouton Copier).
-   - La doc ntfy ne promet ce lien que sur Android. **Pas encore essayé sur iPhone.**
 
 ## Notifications Firebase (24/12, suite)
 
@@ -47,24 +43,19 @@ continuer ici. Aucun secret dans ce fichier : le dépôt est public (GitHub Page
   - `notifications.js` : bouton ⚙️ Plus → « Activer les notifications », jeton renouvelé une fois par jour.
   - `sw.js` : affichage (`push`) et ouverture de l'appli au toucher (`notificationclick`).
   - `Code.gs` : onglet `Abonnes`, actions `abonner` / `desabonner`, jeton Google signé avec le compte de service, appareils périmés retirés,
-    « X s'en occupe » pas renvoyé à X. ntfy continue en secours.
+    « X s'en occupe » pas renvoyé à X.
+  - Notifications sans emoji : titre « Rikki » (« Rikki · URGENT » pour l'urgent), le texte seul en dessous.
+- **ntfy entièrement retiré** à la demande du propriétaire, avant l'essai sur un vrai iPhone : envoi, bloc de secours, canal (`TOPIC`),
+  réglage `LIEN_FAMILLE`. Les lignes `LIEN_FAMILLE` et la propriété `TOPIC` peuvent rester ou être supprimées à la main : elles ne servent plus.
   - Clé secrète : propriété du script `FCM_COMPTE_SERVICE` (fait par le propriétaire le 24/12).
-- **À faire** : coller le nouveau `Code.gs` puis déployer une nouvelle version, pousser sur GitHub, activer sur chaque iPhone, et essayer en vrai.
-  Pas encore essayé sur un vrai iPhone.
+- **À faire** : vérifier que la notification de test arrive sur un vrai iPhone, puis faire activer chaque membre de la famille.
+- **Notifications sur son iPad** : mises de côté (voir `ROADMAP.md`).
 
 ## Constaté, à faire
 
 - **Le catalogue du Sheet en ligne est ancien.**
   - Hors « For later », les tuiles n'ont pas les vraies photos du catalogue actuel : `catalogue-a-coller.txt` n'a jamais été collé.
   - On peut tout synchroniser par l'API, comme pour « For later ». Attention à ne pas écraser les photos que la famille aurait ajoutées.
-- **`LIEN_FAMILLE`** (onglet Reglages, colonne `valeur`) : y coller le lien famille. Sans lui, toucher une notification ouvre ntfy au lieu de l'appli.
-  - Sur iPhone, même avec le lien, la notification ouvre **Safari** et pas l'icône de l'écran d'accueil (limite d'Apple).
-  - Pour arriver directement dans l'appli, il faudrait des notifications Web Push envoyées par l'appli elle-même (iOS 16.4 et plus).
-    C'est un gros changement côté serveur, pas encore lancé.
-- **Historique ntfy disparu** : rien n'a changé côté serveur, le canal est le même.
-  - L'historique est rattaché à l'abonnement : en se réabonnant (l'option « autre serveur » a été activée puis retirée), on repart d'une liste vide.
-  - ntfy.sh ne garde les messages que 12 heures environ.
-  - Pour vérifier : lancer `testerNotification` dans Apps Script.
 - **Agenda** :
   - les liens Google et Outlook n'ont jamais été essayés avec un vrai lien, alors que les calendriers du propriétaire sont des Gmail ;
   - script de simulation : `scratchpad/qr/simu-agenda.js`, qui attend le lien.

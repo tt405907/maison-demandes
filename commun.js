@@ -105,11 +105,6 @@ const TEXTES = {
     pushErreur: 'Activation impossible. Vérifie le réseau et réessaie.',
     pushServeur: 'Le serveur n\'est pas encore relié à Firebase : les notifications partiront dès qu\'il le sera.',
     pushInscrits: 'Inscrits : {liste}',
-    alertes: 'Secours : alertes par ntfy',
-    alertesAide: 'Si les notifications de l\'appli ne marchent pas : installe l\'appli gratuite « ntfy » (App Store), touche +, et abonne-toi à ce canal :',
-    ntfyOuvrir: 'Ouvrir dans ntfy',
-    ntfyTitre: 'S\'abonner aux alertes',
-    ntfyAide: 'Avec ntfy installé, vise ce code avec l\'appareil photo de l\'iPhone et touche le lien. Si rien ne se passe : copie le canal ci-dessous, puis dans ntfy touche +, colle et « Subscribe ».',
     copier: 'Copier',
     copie: 'Copié !',
     reglages: 'Réglages',
@@ -278,11 +273,6 @@ const TEXTES = {
     pushErreur: 'Could not turn on. Check the network and try again.',
     pushServeur: 'The server isn\'t linked to Firebase yet: notifications will start as soon as it is.',
     pushInscrits: 'Signed up: {liste}',
-    alertes: 'Backup: alerts via ntfy',
-    alertesAide: 'If the app\'s notifications don\'t work: install the free "ntfy" app (App Store), tap +, and subscribe to this topic:',
-    ntfyOuvrir: 'Open in ntfy',
-    ntfyTitre: 'Subscribe to alerts',
-    ntfyAide: 'With ntfy installed, point the iPhone camera at this code and tap the link. If nothing happens: copy the topic below, then in ntfy tap +, paste and "Subscribe".',
     copier: 'Copy',
     copie: 'Copied!',
     reglages: 'Settings',
@@ -434,7 +424,7 @@ const App = (() => {
 
   // ---- Échanges avec le serveur ----
   let config = null;
-  let etat = { nom: '', catalogue: [], demandes: [], messages: [], rappels: [], famille: [], stock: 0, topic: '', agenda: [], agendaLien: false, abonnes: [], push: false };
+  let etat = { nom: '', catalogue: [], demandes: [], messages: [], rappels: [], famille: [], stock: 0, agenda: [], agendaLien: false, abonnes: [], push: false };
   const ecouteurs = [];
 
   async function appel(corps) {
@@ -527,7 +517,7 @@ const App = (() => {
 
   function recevoir(j) {
     etat = {
-      nom: j.nom || '', topic: j.topic || '', stock: j.stock || 0, agenda: j.agenda || [], agendaLien: !!j.agendaLien,
+      nom: j.nom || '', stock: j.stock || 0, agenda: j.agenda || [], agendaLien: !!j.agendaLien,
       catalogue: j.catalogue || [], demandes: j.demandes || [], messages: j.messages || [], rappels: j.rappels || [], famille: j.famille || [],
       abonnes: j.abonnes || [], push: !!j.push,
     };
@@ -721,7 +711,12 @@ const Demo = (() => {
     let memoire = App.lireLocal('maison.demo', null);
     const gas = creerGAS({ charger: () => memoire, sauver: () => {} });
     memoire = gas.etat;
-    if (!memoire.props.CLE) gas.executer(code).installer();
+    if (!memoire.props.CLE) {
+      gas.executer(code).installer();
+      // Un faux appareil inscrit : les notifications qu'il « reçoit » s'affichent en bas de l'écran.
+      memoire.props.FCM_COMPTE_SERVICE = JSON.stringify({ project_id: 'demo', client_email: 'demo@demo', private_key: 'demo' });
+      gas.executer(code).doPost({ postData: { contents: JSON.stringify({ k: memoire.props.CLE, action: 'abonner', jeton: 'demo-' + 'x'.repeat(30), prenom: 'Essai', appareil: 'Démo' }) } });
+    }
     if (corps.action === 'etat') gas.executer(code).tacheReguliere();
     const sortie = gas.executer(code).doPost({ postData: { contents: JSON.stringify(Object.assign({}, corps, { k: memoire.props.CLE })) } });
     App.ecrireLocal('maison.demo', memoire);

@@ -22,11 +22,11 @@ Comment ça marche :
 
 ```
 iPad / téléphone ──┐                       ┌──> Google Sheet (catalogue, demandes, historique)
-iPhones famille ───┼──> serveur Google ────┼──> Firebase ──> notification dans l'appli famille
-                   │   (Apps Script)       └──> ntfy.sh (secours)
+iPhones famille ───┼──> serveur Google ────┤
+                   │   (Apps Script)       └──> Firebase ──> notification dans l'appli famille
 ```
 
-Tout est gratuit : GitHub Pages héberge les pages, Google Apps Script sert de serveur, et ntfy envoie les notifications.
+Tout est gratuit : GitHub Pages héberge les pages, Google Apps Script sert de serveur, et Firebase (Google) envoie les notifications.
 
 ---
 
@@ -38,9 +38,7 @@ Tout est gratuit : GitHub Pages héberge les pages, Google Apps Script sert de s
 2. Menu **Extensions → Apps Script**.
 3. Efface le contenu, colle tout le fichier `serveur/Code.gs`, puis enregistre (💾).
 4. En haut, choisis la fonction **`installer`** et clique sur **Exécuter**. Google demande une autorisation : accepte. S'il affiche « Google n'a pas validé cette application », clique sur **Paramètres avancés**, puis sur **Accéder à … (non sécurisé)**. C'est ton propre script.
-5. Ouvre le **Journal d'exécution**. Il affiche deux informations, à garder de côté :
-   - la **CLÉ**, à coller dans l'appli ;
-   - le **CANAL ntfy**, pour recevoir les notifications.
+5. Ouvre le **Journal d'exécution**. Il affiche la **CLÉ**, à coller dans l'appli : garde-la de côté.
 6. Clique sur **Déployer → Nouveau déploiement** :
    - Type : roue dentée → **Application Web** ;
    - Exécuter en tant que : **Moi** ;
@@ -68,27 +66,20 @@ Tout est gratuit : GitHub Pages héberge les pages, Google Apps Script sert de s
 
    Pour chacun, le bouton **QR** affiche un QR code en grand. L'autre personne le vise avec l'appareil photo de son iPhone, touche le lien qui apparaît, et l'appli s'ouvre déjà connectée. Le bouton **Partager** envoie le même lien par WhatsApp, SMS…
 
-   Sous le QR code, **Affiche A4 à imprimer** ouvre une affiche prête à encadrer : en anglais (vert) pour lui, en français (bleu) pour la famille, avec le canal ntfy. Touche le bas de l'affiche pour écrire un petit mot, puis **Imprimer** (A4, échelle 100 %). Attention : si tu changes la clé (`changerCle`), les affiches déjà imprimées ne marchent plus.
-4. Mets ce lien famille (avec `?s=…&k=…`) dans l'onglet **Reglages**, ligne `LIEN_FAMILLE`. Toucher une notification ouvrira alors directement l'appli.
+   Sous le QR code, **Affiche A4 à imprimer** ouvre une affiche prête à encadrer : en anglais (vert) pour lui, en français (bleu) pour la famille. Touche le bas de l'affiche pour écrire un petit mot, puis **Imprimer** (A4, échelle 100 %). Attention : si tu changes la clé (`changerCle`), les affiches déjà imprimées ne marchent plus.
 
 ### Étape 4 : les notifications sur chaque iPhone
 
-**Par l'appli elle-même (Firebase, recommandé).** ntfy.sh limite les envois par adresse IP, et les serveurs Google partagent leurs adresses avec d'autres scripts : le quota peut être épuisé sans que vous y soyez pour rien (erreur 429).
+Les notifications arrivent directement dans l'appli famille, par Firebase (gratuit). Toucher une notification ouvre l'appli.
 
 1. Côté serveur, une seule fois : sur [console.firebase.google.com](https://console.firebase.google.com), projet « Rikki APP » → ⚙️ Paramètres du projet → **Comptes de service** → **Générer une nouvelle clé privée**. Copie tout le contenu du fichier `.json` dans Apps Script → ⚙️ Paramètres du projet → **Propriétés du script**, propriété `FCM_COMPTE_SERVICE`. Ce fichier est secret : il ne va jamais dans le dépôt.
 2. Sur chaque iPhone (iOS 16.4 ou plus) : ouvre l'appli famille **depuis son icône de l'écran d'accueil**, puis ⚙️ Plus → **Activer les notifications** → Autoriser. Une notification de test arrive tout de suite.
 3. La liste des appareils inscrits est dans l'onglet **Abonnes** du Sheet. Un iPhone qui ne répond plus en est retiré tout seul.
 4. Pour recevoir les alertes en mode Concentration, autorise l'appli « Famille » dans **Réglages → Concentration**.
 
+Pour vérifier, lance **`testerNotification`** dans Apps Script : chaque iPhone inscrit reçoit « Les notifications marchent ! ». Le journal d'exécution indique à combien d'appareils c'est parti.
+
 La configuration Firebase publique (dans `notifications.js`) n'est pas secrète.
-
-**En secours : ntfy.**
-
-1. Installe **ntfy** depuis l'App Store. C'est gratuit et sans compte.
-2. Touche **+**, puis colle le **CANAL** (par ex. `maison-xxxxxxxxxxxxxx`) et **Subscribe**.
-3. Autorise les notifications.
-4. Dans Apps Script, lance **`testerNotification`** : tous les iPhones doivent recevoir « 👋 Les notifications marchent ! ».
-5. Conseil : dans **Réglages iPhone → Concentration**, ajoute ntfy aux applis autorisées, pour recevoir les alertes même en mode Ne pas déranger.
 
 ### Étape 5 : installer l'appli sur son iPad et son téléphone
 
@@ -154,7 +145,7 @@ Les iPad et les iPhones prennent les changements en compte en 10 à 20 secondes.
 ## Sécurité
 
 - Le lien contient la clé. Ne le partage qu'avec la famille. Si un lien est diffusé par erreur, lance `changerCle` dans Apps Script, puis renvoie les nouveaux liens.
-- Le nom du canal ntfy sert de mot de passe pour les notifications. Garde-le dans la famille.
+- La clé du compte de service Firebase (`FCM_COMPTE_SERVICE`) permet d'envoyer des notifications : elle reste dans Apps Script, jamais dans le dépôt.
 - ⚠️ **Ce n'est pas un système d'alerte médicale.** S'il n'y a pas de réseau, rien ne part. En cas d'urgence, appelez le 15 ou le 112.
 
 ## Tester sans rien installer

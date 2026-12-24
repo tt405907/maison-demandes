@@ -20,7 +20,7 @@ Claude ne peut intervenir que côté serveur, et seulement si on le veut (phase 
   - Protection contre les doubles appuis, et pas de nouvel envoi si la même demande date de moins de 10 minutes.
 - [x] **Écran famille** : demandes en cours (« J'arrive » / « Fait »), courses (« Acheté »), pour plus tard, historique.
 - [x] **Anglais / français par appareil** : son écran démarre en anglais, celui de la famille en français.
-- [x] **Notifications iPhone** avec ntfy :
+- [x] **Notifications iPhone** (ntfy au départ, Firebase depuis le 24/12) :
   - prioritaire pour l'urgent ;
   - « Marie s'en occupe » envoyé aux autres, pour ne pas venir à trois ;
   - relance automatique au bout de 10 minutes sans réponse ;
@@ -32,7 +32,7 @@ Claude ne peut intervenir que côté serveur, et seulement si on le veut (phase 
 
 - [ ] Créer le Google Sheet et le serveur (README, étape 1).
 - [ ] Publier sur GitHub Pages (étape 2).
-- [ ] Installer ntfy sur tous les iPhones et faire le test de notification (étape 4).
+- [ ] Activer les notifications dans l'appli famille sur tous les iPhones (étape 4).
 - [ ] Mettre l'icône sur son iPad et son téléphone, et activer l'**Accès guidé** (étape 5).
 - [ ] Indiquer son prénom dans l'onglet Reglages.
 
@@ -69,7 +69,7 @@ Observer sans corriger tout de suite, puis ajuster depuis l'écran famille (⚙�
 ## Phase 4 bis : idées pour la suite (selon l'essai)
 
 - [ ] **Visages de la famille** : une photo par personne, pour « qui est là » et pour les messages.
-- [ ] **Alerte ciblée** : prévenir d'abord ceux qui sont « À la maison ». Il faudrait un canal ntfy par personne.
+- [ ] **Alerte ciblée** : prévenir d'abord ceux qui sont « À la maison ». Possible avec Firebase : chaque iPhone inscrit porte un prénom.
 - [ ] **Plusieurs pages de besoins**, si le catalogue grandit.
 - [ ] **Notifications sur son iPad** (mis de côté le 24/12) : messages de la famille et rappels, par Firebase comme pour la famille. Toucher la notification ouvrirait la grosse image avec la voix.
 - [ ] **Mode nuit** : écran sombre le soir, et des notifications plus discrètes pour les besoins non urgents la nuit.
@@ -85,6 +85,6 @@ Rien d'indispensable. Les applis restent sans Claude, et seul le Google Sheet se
 ## Limites à connaître
 
 - Ce **n'est pas** un bouton d'alerte médicale. Sans réseau ou sans batterie, rien ne part. Pour les vraies urgences : le 15 ou le 112, ou une téléassistance.
-- ntfy.sh est un service public gratuit : le nom du canal fait office de mot de passe.
-  Si besoin, on pourra passer à Firebase, qui demande plus de réglages mais offre un accès privé.
+- Les notifications passent par Firebase (Google, gratuit). Sur iPhone, il faut iOS 16.4 ou plus et l'appli famille sur l'écran d'accueil.
+  Elles ont toutes le son standard : pas de son spécial pour l'urgent.
 - Le serveur Google gratuit suffit très largement pour une famille, avec des milliers de demandes par jour possibles.
