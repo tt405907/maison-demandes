@@ -59,10 +59,48 @@ test('« j\'arrive » prévient les autres', () => {
 test('courses : un produit une seule fois ; ajout par la famille sans notification', () => {
   appel({ action: 'demande', id: 'c1', element: 'bacon' });
   appel({ action: 'demande', id: 'c2', element: 'bacon' });
-  assert.strictEqual(notifs().length, 1);
+  assert.strictEqual(notifs().length, 0, 'pas de notification tout de suite');
   const r = par('Paul', { action: 'demande', id: 'c3', element: 'chips' });
   assert.strictEqual(notifs().length, 0);
   assert.strictEqual(r.demandes.filter(d => d.type === 'courses' && d.statut === 'nouveau').length, 2);
+});
+
+test('courses : une seule notification regroupée, 10 min après son dernier ajout ; retirer ne prévient personne', () => {
+  const vieillir = (id, minutes) => { memoire.feuilles.Demandes.find(l => l[0] === id)[1] = new Date(Date.now() - minutes * 60000); };
+  appel({ action: 'demande', id: 'g1', element: 'lait' });
+  appel({ action: 'demande', id: 'g2', element: 'oeufs' });
+  appel({ action: 'demande', id: 'g3', element: 'glace' });
+  appel({ action: 'statut', id: 'g3', statut: 'annule' }); // il se ravise
+  appel({ action: 'demande', id: 'g4', element: 'cap3000' });
+  assert.strictEqual(notifs().length, 0, 'ni ajout ni retrait notifiés sur le moment');
+  vieillir('c1', 12); vieillir('g1', 12); vieillir('g2', 3); vieillir('g4', 12);
+  serveur().tacheReguliere();
+  assert.strictEqual(notifs().length, 0, 'dernier ajout il y a 3 min : on attend encore');
+  vieillir('g2', 11);
+  serveur().tacheReguliere();
+  const n = notifs();
+  assert.strictEqual(n.length, 2, 'une pour les courses, une pour « pour plus tard »');
+  const courses = n.find(x => x.title.includes('Courses'));
+  assert.ok(courses.message.includes('Lait') && courses.message.includes('Œufs'), courses.message);
+  assert.ok(!courses.message.includes('Glace'), 'produit retiré entre-temps : absent');
+  assert.ok(courses.message.includes('Bacon'));
+  assert.ok(!courses.message.includes('Chips'), 'ajout par la famille : jamais annoncé');
+  assert.ok(n.some(x => x.title.includes('Pour plus tard') && x.message.includes('Cap 3000')));
+  serveur().tacheReguliere();
+  assert.strictEqual(notifs().length, 0, 'annoncé une seule fois');
+  appel({ action: 'statut', id: 'g1', statut: 'annule' });
+  assert.strictEqual(notifs().length, 0, 'retirer un produit déjà annoncé : rien');
+  ['g2', 'g4'].forEach(id => appel({ action: 'statut', id, statut: 'annule' }));
+});
+
+test('besoin annulé : la notification « Annulé » porte la même étiquette que la demande (elle la remplace)', () => {
+  appel({ action: 'demande', id: 't1', element: 'mal' });
+  const [envoi] = notifs();
+  assert.strictEqual(envoi.tag, 'd-t1');
+  appel({ action: 'statut', id: 't1', statut: 'annule' });
+  const [annule] = notifs();
+  assert.ok(annule.title.includes('Annulé'));
+  assert.strictEqual(annule.tag, 'd-t1');
 });
 
 test('bonbonne vide → réserve diminue, passe dans les courses au seuil', () => {
@@ -337,5 +375,20 @@ test('catalogue : un vieux Sheet (sans colonne groupe) est complété une fois, 
   const nb = r.catalogue.length;
   r = a({ action: 'completerCatalogue', version: 2, items: CATALOGUE, remplaces });
   assert.strictEqual(r.catalogue.length, nb, 'une seule fois par version');
+
+  // Version 3 : nouveaux noms et groupes, seulement là où la famille n'a rien changé.
+  const ligne = id => m.feuilles.Catalogue.find(l => l[0] === id);
+  const col = n => m.feuilles.Catalogue[0].indexOf(n);
+  ligne('saucisses')[col('groupe')] = 'porc'; ligne('saucisses')[col('fr')] = 'Saucisses'; ligne('saucisses')[col('en')] = 'Sausages';
+  ligne('glace')[col('fr')] = 'Glace de mamie'; // changé à la main
+  const corrections = [
+    { id: 'saucisses', avant: { groupe: 'porc', fr: 'Saucisses', en: 'Sausages' }, apres: { groupe: 'saucisses', fr: 'Saucisses de Toulouse', en: 'Toulouse sausages' } },
+    { id: 'glace', avant: { fr: 'Glace', en: 'Ice cream' }, apres: { fr: 'Glace vanille', en: 'Vanilla ice cream' } },
+  ];
+  r = a({ action: 'completerCatalogue', version: 3, items: CATALOGUE, remplaces, corrections });
+  assert.strictEqual(item('saucisses').groupe, 'saucisses');
+  assert.strictEqual(item('saucisses').fr, 'Saucisses de Toulouse');
+  assert.strictEqual(item('glace').fr, 'Glace de mamie', 'nom changé par la famille : gardé');
+  for (const id of ['magnum-white', 'saucisses-anglaises', 'sandwich-blanc', 'savon-liquide']) assert.ok(item(id), id + ' ajouté');
 });
 console.log(`\n${ok} tests réussis`);

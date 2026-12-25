@@ -76,6 +76,9 @@ continuer ici. Aucun secret dans ce fichier : le dépôt est public (GitHub Page
   une fois, au premier chargement de la nouvelle version : colonne `groupe`, produits et groupes manquants (lait, pommes de terre,
   porc, agneau…), anciennes tuiles uniques cachées. Augmenter `CATALOGUE_VERSION` après tout ajout aux courses. Pas encore vu en vrai.
   Les anciens produits hors liste (jus, jambon, poisson, confiture, conserves) sont gardés tels quels.
+  **Fait en vrai le 24/12 au soir** : `CATALOGUE_VERSION` est passée à 2 à la réouverture de l'appli famille.
+  - **À corriger (dev)** : dans `App.rafraichir` (commun.js), si `completerCatalogue` échoue, tout le rafraîchissement échoue
+    (état jamais reçu). Le mettre dans son propre try/catch et garder l'état reçu par `etat`.
 - **(Ancien constat) Le catalogue du Sheet en ligne est ancien.**
   - Hors « For later », les tuiles n'ont pas les vraies photos du catalogue actuel : `catalogue-a-coller.txt` n'a jamais été collé.
   - On peut tout synchroniser par l'API, comme pour « For later ». Attention à ne pas écraser les photos que la famille aurait ajoutées.
@@ -84,6 +87,34 @@ continuer ici. Aucun secret dans ce fichier : le dépôt est public (GitHub Page
   - script de simulation : `scratchpad/qr/simu-agenda.js`, qui attend le lien.
 - **Icône avec sa photo** : il manque `photo-rikki.jpg`.
 - **Google renvoie parfois une page d'erreur HTML** quand on enchaîne les appels à l'API : espacer les appels de 2 à 3 secondes et réessayer.
+
+## V0.5 (25/12/2026) : passage en production demandé par le propriétaire
+
+- `dev` est fusionnée dans `main`, avec l'étiquette `v0.5`. Ordre à suivre :
+  1. coller le nouveau `Code.gs` dans Apps Script ;
+  2. lancer `installer` ;
+  3. Déployer → Gérer les déploiements → modifier → Nouvelle version (l'adresse ne change pas) ;
+  4. ensuite seulement, pousser `main` (et `dev`) avec GitHub Desktop.
+- Pourquoi cet ordre : l'appli V0.5 envoie la version 3 du catalogue. Le serveur doit déjà savoir appliquer les corrections (noms, groupe Saucisses).
+- La page Nouveautés montre, sous chaque produit, sa rubrique et son groupe (« Fruits & légumes › Pommes de terre ») ou « tuile à part ».
+
+- **Images** : 8 images fausses ou floues remplacées (anciennes gardées dans `images/avant/`), 16 nouvelles photos.
+  - Sources : Open Food Facts / Open Beauty Facts (carrefour.fr répond 403 aux robots), et Wikimedia pour la bonbonne de 19 L.
+  - Détourage avec rembg (Python, environnement à part, pas dans le dépôt). Crédits : `images/CREDITS.md`.
+- **Nouveaux groupes** : Glaces (Carte d'Or + 4 Magnum), Saucisses (Toulouse, Richmond, chipolatas, Francfort), Savon (Marseille + Palmolive).
+  Le groupe Pain a maintenant 4 pains de mie Harrys : blanc et complet, avec et sans croûte. Il y a aussi la baguette.
+- **`CATALOGUE_VERSION` = 3**, avec `CATALOGUE_CORRECTIONS` : nouveaux noms et groupes, appliqués seulement si la case du Sheet a encore l'ancienne valeur.
+  - Attention : si une appli en version 3 parle au serveur V0, la version passe à 3 sans les corrections.
+  - Dans ce cas, remettre `CATALOGUE_VERSION` à 2 dans l'onglet Reglages après avoir collé le nouveau Code.gs.
+- **Notifications** (`Code.gs`) :
+  - courses et « pour plus tard » : une seule notification regroupée, `NOTIF_COURSES_MINUTES` (10) après son dernier ajout ;
+  - retirer ne notifie jamais ;
+  - « Annulé » et « Toujours en attente » portent l'étiquette de la demande (`tag`), donc ils remplacent la notification sur l'iPhone. À vérifier sur un vrai iPhone ;
+  - la tâche régulière passe à chaque minute : il faut relancer `installer` au passage en production.
+- **Page Nouveautés** (`nouveautes.js`) : bandeau « Quoi de neuf ? » une fois par appareil, pastille sur Plus, historique avant → après dans ⚙️ Plus.
+  À compléter à chaque nouvelle version.
+- **Corrigé** : un échec de `completerCatalogue` ne bloque plus le rafraîchissement (`commun.js`).
+- **Pas encore fait** : images propres aux groupes (aujourd'hui, la tuile reprend la photo du premier produit), photos de viande crue et de légumes.
 
 ## Où sont les choses
 

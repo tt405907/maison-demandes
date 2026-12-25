@@ -2,7 +2,7 @@
  * Petit serveur de la famille (Google Apps Script, lié à un Google Sheet).
  * - Garde le catalogue d'images, les demandes, les messages, les rappels et les photos dans le Sheet.
  * - Envoie les notifications aux iPhones de la famille par Firebase (appli famille installée sur l'écran d'accueil).
- * - Toutes les 5 minutes : relance les demandes sans réponse et déclenche les rappels.
+ * - Chaque minute : envoie les courses regroupées, relance les demandes sans réponse et déclenche les rappels.
  * - Chaque soir : résumé des courses + rangement des vieilles demandes.
  *
  * Installation : voir README.md (étape 1). Après avoir collé ce fichier, lancer une fois « installer ».
@@ -28,6 +28,7 @@ const REGLAGES_DEFAUT = [
   ['LANGUE_NOTIFICATIONS', 'fr', 'fr ou en'],
   ['RELANCE_MINUTES', 10, 'Relancer une demande sans réponse après ce nombre de minutes'],
   ['RELANCES_MAX', 3, 'Nombre maximum de relances par demande'],
+  ['NOTIF_COURSES_MINUTES', 10, 'Courses et « pour plus tard » : une seule notification, ce nombre de minutes après son dernier ajout (rien s\'il a tout retiré entre-temps)'],
   ['RAPPEL_ALERTE_MINUTES', 20, 'Prévenir la famille si un rappel n\'est pas validé après ce nombre de minutes'],
   ['HEURE_RESUME', 17, 'Heure du résumé des courses (heure de Paris). Relancer « installer » après un changement.'],
   ['ID_BONBONNE', 'bonbonne', 'Tuile qui signale une bonbonne vide'],
@@ -56,7 +57,7 @@ function installer() {
   if (!props.getProperty('CLE')) props.setProperty('CLE', aleatoire_(10));
 
   ScriptApp.getProjectTriggers().forEach(d => ScriptApp.deleteTrigger(d));
-  ScriptApp.newTrigger('tacheReguliere').timeBased().everyMinutes(5).create();
+  ScriptApp.newTrigger('tacheReguliere').timeBased().everyMinutes(1).create();
   ScriptApp.newTrigger('resumeDuSoir').timeBased().atHour(Number(reglage_('HEURE_RESUME')) || 17).everyDays(1).inTimezone(FUSEAU).create();
 
   SpreadsheetApp.getActive().setSpreadsheetTimeZone(FUSEAU);
@@ -234,11 +235,10 @@ function nouvelleDemande_(p) {
   ajouterDemande_({ id: p.id, type: item.type, element: item.id, emoji: item.emoji, image: item.image, fr: item.fr, en: item.en, urgent: urgent, de: de });
 
   // Notifications sans emoji : un titre écrit en entier, le texte seul en dessous.
-  const l = libelle_(item);
+  // Courses et « pour plus tard » : rien tout de suite, une seule notification regroupée plus tard (envoyerCoursesGroupees_),
+  // pour qu'un ajout suivi d'un retrait (ou une série de on / off) ne dérange personne.
   if (item.type === 'maintenant') {
-    envoyer_({ titre: urgent ? titreNom_('URGENT') : reglage_('NOM'), message: l, priorite: urgent ? 5 : 4 });
-  } else if (!de) {
-    envoyer_({ titre: titreNom_(item.type === 'courses' ? texte_('Courses', 'Shopping') : texte_('Pour plus tard', 'For later')), message: l, priorite: 2 });
+    envoyer_({ titre: urgent ? titreNom_('URGENT') : reglage_('NOM'), message: libelle_(item), priorite: urgent ? 5 : 4, tag: 'd-' + p.id });
   }
 
   if (String(item.id) === String(reglage_('ID_BONBONNE'))) bonbonneUtilisee_();
@@ -286,8 +286,9 @@ function changerStatut_(p) {
   if (d.type === 'maintenant' && p.statut === 'vu' && d.statut === 'nouveau' && p.par) {
     envoyer_({ titre: texte_(p.par + ' s\'en occupe', p.par + ' is on it'), message: l, priorite: 2, sauf: p.par });
   }
+  // Même étiquette que la demande : sur l'iPhone, « Annulé » remplace la notification au lieu de s'empiler.
   if (d.type === 'maintenant' && p.statut === 'annule' && d.statut === 'nouveau') {
-    envoyer_({ titre: titreNom_(texte_('Annulé', 'Cancelled')), message: l, priorite: 3 });
+    envoyer_({ titre: titreNom_(texte_('Annulé', 'Cancelled')), message: l, priorite: 3, tag: 'd-' + d.id });
   }
 }
 
@@ -309,8 +310,8 @@ function initCatalogue_(items) {
 }
 
 // Met le catalogue du Sheet à niveau avec celui de l'appli (une fois par version de catalogue), sans rien écraser :
-// produits manquants ajoutés, groupe et photo remplis seulement s'ils sont vides, anciennes tuiles remplacées par un groupe cachées
-// (seulement si la famille ne leur a pas mis de photo).
+// produits manquants ajoutés, groupe et photo remplis seulement s'ils sont vides, noms et groupes corrigés seulement s'ils n'ont
+// pas été changés, anciennes tuiles remplacées par un groupe cachées (seulement si la famille ne leur a pas mis de photo).
 function completerCatalogue_(p) {
   const version = Number(p.version) || 0;
   if (!version || version <= (Number(reglage_('CATALOGUE_VERSION')) || 0)) return;
@@ -331,6 +332,13 @@ function completerCatalogue_(p) {
     const modif = {};
     if (i.groupe && !e.groupe) modif.groupe = texteCourt_(i.groupe, 30);
     if (i.image && !e.image) modif.image = imageValide_(i.image);
+    // Corrections voulues par l'appli (nouveau nom, autre groupe) : seulement si la case a encore l'ancienne valeur de l'appli,
+    // pour ne jamais écraser ce que la famille a changé à la main.
+    const correction = (p.corrections || []).find(c => String(c.id) === String(i.id));
+    if (correction) Object.keys(correction.avant || {}).forEach(champ => {
+      if (['fr', 'en', 'groupe'].indexOf(champ) < 0 || correction.apres[champ] === undefined) return;
+      if (String(e[champ] || '') === String(correction.avant[champ] || '')) modif[champ] = texteCourt_(correction.apres[champ], champ === 'groupe' ? 30 : 80);
+    });
     if (Object.keys(modif).length) modifier_('Catalogue', e._ligne, modif);
   });
   if (nouvelles.length) {
@@ -459,9 +467,10 @@ function changerStock_(p) {
 
 // ---------------------------------------------------------------- Tâches automatiques
 
-/** Toutes les 5 minutes. */
+/** Chaque minute. */
 function tacheReguliere() {
   verifierRappels_();
+  envoyerCoursesGroupees_();
   const delai = (Number(reglage_('RELANCE_MINUTES')) || 10) * 60000;
   const max = Number(reglage_('RELANCES_MAX')) || 3;
   const delaiRappel = (Number(reglage_('RAPPEL_ALERTE_MINUTES')) || 20) * 60000;
@@ -471,7 +480,7 @@ function tacheReguliere() {
     const age = Date.now() - new Date(d.date).getTime();
     const l = libelle_(d);
     if (d.type === 'maintenant' && relances < max && age >= delai * (relances + 1)) {
-      envoyer_({ titre: titreNom_(texte_('Toujours en attente', 'Still waiting')), message: l, priorite: vrai_(d.urgent) ? 5 : 4 });
+      envoyer_({ titre: titreNom_(texte_('Toujours en attente', 'Still waiting')), message: l, priorite: vrai_(d.urgent) ? 5 : 4, tag: 'd-' + d.id });
       modifier_('Demandes', d._ligne, { relances: relances + 1 });
     }
     if (d.type === 'rappel' && relances === 0 && age >= delaiRappel) {
@@ -479,6 +488,31 @@ function tacheReguliere() {
       modifier_('Demandes', d._ligne, { relances: 1 });
     }
   });
+}
+
+/**
+ * Ce qu'il a ajouté aux courses (ou à « pour plus tard ») part en une seule notification, quand il n'a rien ajouté depuis
+ * NOTIF_COURSES_MINUTES. Ce qu'il a retiré entre-temps n'y est plus ; s'il a tout retiré, rien ne part.
+ * « relances » sert de marque : 0 = pas encore annoncé, 1 = annoncé. Les ajouts de la famille ne sont jamais annoncés.
+ */
+function envoyerCoursesGroupees_() {
+  const attente = (Number(reglage_('NOTIF_COURSES_MINUTES')) || 10) * 60000;
+  const ilYa6h = Date.now() - 6 * 3600000; // les vieilles demandes (d'avant cette version) ne sont pas annoncées d'un coup
+  const aAnnoncer = lireTable_('Demandes').filter(d => (d.type === 'courses' || d.type === 'envie') && d.statut === 'nouveau'
+    && !d.de && !(Number(d.relances) || 0) && new Date(d.date).getTime() > ilYa6h);
+  if (!aAnnoncer.length) return;
+  const dernier = Math.max.apply(null, aAnnoncer.map(d => new Date(d.date).getTime()));
+  if (Date.now() - dernier < attente) return; // il est peut-être encore en train de choisir
+  ['courses', 'envie'].forEach(type => {
+    const liste = aAnnoncer.filter(d => d.type === type);
+    if (!liste.length) return;
+    envoyer_({
+      titre: titreNom_(type === 'courses' ? texte_('Courses', 'Shopping') : texte_('Pour plus tard', 'For later')),
+      message: liste.map(d => libelle_(d)).join(', '),
+      priorite: 2,
+    });
+  });
+  aAnnoncer.forEach(d => modifier_('Demandes', d._ligne, { relances: 1 }));
 }
 
 /** Chaque soir : la liste des courses en attente, pour ne pas l'oublier en rentrant. */
@@ -563,7 +597,8 @@ function envoyer_(n, seulement) {
       url: url, method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + acces }, muteHttpExceptions: true,
       payload: JSON.stringify({ message: {
         token: String(a.jeton),
-        data: { titre: String(n.titre || ''), message: String(n.message || ''), urgent: priorite >= 5 ? '1' : '', priorite: String(priorite) },
+        // tag : une notification avec la même étiquette remplace la précédente sur l'appareil (au lieu de s'empiler).
+        data: { titre: String(n.titre || ''), message: String(n.message || ''), urgent: priorite >= 5 ? '1' : '', priorite: String(priorite), tag: String(n.tag || '') },
         webpush: { headers: { Urgency: priorite >= 4 ? 'high' : 'normal', TTL: '86400' } },
       } }),
     })));
