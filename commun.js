@@ -114,6 +114,15 @@ const TEXTES = {
     rechercher: 'Chercher',
     rechercheArasaac: 'Mot à chercher (ex. : yaourt)',
     creditArasaac: 'Pictogrammes : Sergio Palao, ARASAAC (CC BY-NC-SA), gouvernement d\'Aragon.',
+    nouveautes: 'Nouveautés',
+    nouveau: 'Nouveau',
+    nouveautesAide: 'Ce qui a changé dans l\'appli, version par version.',
+    quoiDeNeuf: 'Quoi de neuf ?',
+    voir: 'Voir',
+    imagesAmeliorees: 'Images améliorées',
+    nouveauxProduits: 'Nouveaux produits',
+    avant: 'Avant',
+    apres: 'Après',
     aucunResultat: 'Aucun résultat',
     photoTropLourde: 'Photo impossible à préparer',
     push: 'Notifications sur cet appareil',
@@ -306,6 +315,15 @@ const TEXTES = {
     rechercher: 'Search',
     rechercheArasaac: 'Word to search (e.g. yoghurt)',
     creditArasaac: 'Pictograms: Sergio Palao, ARASAAC (CC BY-NC-SA), Government of Aragon.',
+    nouveautes: 'What\'s new',
+    nouveau: 'New',
+    nouveautesAide: 'What changed in the app, version by version.',
+    quoiDeNeuf: 'What\'s new?',
+    voir: 'See',
+    imagesAmeliorees: 'Better pictures',
+    nouveauxProduits: 'New items',
+    avant: 'Before',
+    apres: 'After',
     aucunResultat: 'No results',
     photoTropLourde: 'Could not prepare the photo',
     push: 'Notifications on this device',
@@ -394,6 +412,8 @@ const EMOJIS_PRESENCE = { maison: '🏠', travail: '💼', courses: '🛒', rout
 // Icônes au trait pour les boutons et les titres (les emojis restent pour les produits eux-mêmes).
 const ICONES = {
   retour: '<path d="m15 18-6-6 6-6"/>',
+  chevron: '<path d="m9 18 6-6-6-6"/>',
+  fleche: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
   fermer: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
@@ -606,7 +626,10 @@ const App = (() => {
       }
       if ((j.catalogueVersion || 0) < CATALOGUE_VERSION) {
         // Nouveaux produits ou groupes dans l'appli : on complète le Sheet une fois (le serveur ne refait rien ensuite).
-        j = await appel({ action: 'completerCatalogue', version: CATALOGUE_VERSION, items: CATALOGUE_DEFAUT, remplaces: CATALOGUE_REMPLACES, session: '' });
+        // Dans son propre try : si ça échoue, on garde l'état déjà reçu (on réessaiera au prochain rafraîchissement).
+        try {
+          j = await appel({ action: 'completerCatalogue', version: CATALOGUE_VERSION, items: CATALOGUE_DEFAUT, remplaces: CATALOGUE_REMPLACES, corrections: CATALOGUE_CORRECTIONS, session: '' });
+        } catch (e) { console.warn('completerCatalogue', e); }
       }
       if (avant === ecritures) recevoir(j);
     } catch (e) {

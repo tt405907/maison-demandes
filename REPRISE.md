@@ -88,6 +88,26 @@ continuer ici. Aucun secret dans ce fichier : le dépôt est public (GitHub Page
 - **Icône avec sa photo** : il manque `photo-rikki.jpg`.
 - **Google renvoie parfois une page d'erreur HTML** quand on enchaîne les appels à l'API : espacer les appels de 2 à 3 secondes et réessayer.
 
+## V0.5 sur `dev` (25/12/2026) : pas encore en production
+
+- **Images** : 8 images fausses ou floues remplacées (anciennes gardées dans `images/avant/`), 16 nouvelles photos.
+  - Sources : Open Food Facts / Open Beauty Facts (carrefour.fr répond 403 aux robots), et Wikimedia pour la bonbonne de 19 L.
+  - Détourage avec rembg (Python, environnement à part, pas dans le dépôt). Crédits : `images/CREDITS.md`.
+- **Nouveaux groupes** : Glaces (Carte d'Or + 4 Magnum), Saucisses (Toulouse, Richmond, chipolatas, Francfort), Savon (Marseille + Palmolive).
+  Le groupe Pain a maintenant 4 pains de mie Harrys : blanc et complet, avec et sans croûte. Il y a aussi la baguette.
+- **`CATALOGUE_VERSION` = 3**, avec `CATALOGUE_CORRECTIONS` : nouveaux noms et groupes, appliqués seulement si la case du Sheet a encore l'ancienne valeur.
+  - Attention : si une appli en version 3 parle au serveur V0, la version passe à 3 sans les corrections.
+  - Dans ce cas, remettre `CATALOGUE_VERSION` à 2 dans l'onglet Reglages après avoir collé le nouveau Code.gs.
+- **Notifications** (`Code.gs`) :
+  - courses et « pour plus tard » : une seule notification regroupée, `NOTIF_COURSES_MINUTES` (10) après son dernier ajout ;
+  - retirer ne notifie jamais ;
+  - « Annulé » et « Toujours en attente » portent l'étiquette de la demande (`tag`), donc ils remplacent la notification sur l'iPhone. À vérifier sur un vrai iPhone ;
+  - la tâche régulière passe à chaque minute : il faut relancer `installer` au passage en production.
+- **Page Nouveautés** (`nouveautes.js`) : bandeau « Quoi de neuf ? » une fois par appareil, pastille sur Plus, historique avant → après dans ⚙️ Plus.
+  À compléter à chaque nouvelle version.
+- **Corrigé** : un échec de `completerCatalogue` ne bloque plus le rafraîchissement (`commun.js`).
+- **Pas encore fait** : images propres aux groupes (aujourd'hui, la tuile reprend la photo du premier produit), photos de viande crue et de légumes.
+
 ## Où sont les choses
 
 - Suite prévue : `ROADMAP.md`. Mode d'emploi d'installation : `README.md`.

@@ -20,6 +20,10 @@
   const ouverte = d => d.statut === 'nouveau' || d.statut === 'vu';
   const ouvertes = (etat, type) => etat.demandes.filter(d => d.type === type && ouverte(d));
 
+  // Nouveautés (nouveautes.js) : bandeau et pastille tant que la dernière version n'a pas été ouverte sur cet appareil.
+  const derniereVersion = (typeof NOUVEAUTES !== 'undefined' && NOUVEAUTES[0]) || null;
+  const nouveauteNonVue = () => !!derniereVersion && App.lireLocal('maison.nouveautesVues', '') !== derniereVersion.version;
+
   const categorie = (d) => d.cat || ((App.etat().catalogue.find(i => i.id === d.element) || {}).cat) || (d.type === 'envie' ? 'envies' : d.type === 'rappel' ? 'besoins' : '');
   const mini = (d) => `<span class="mini" data-cat="${e(categorie(d))}">${App.visuel(d)}</span>`;
 
@@ -75,6 +79,7 @@
     onglets.innerHTML = Object.keys(icones).map(o => `
       <button class="onglet${o === onglet ? ' actif' : ''}" data-onglet="${o}">
         ${icone(icones[o])}<span>${e(t('onglets')[o])}</span>${nb[o] ? `<span class="pastille-petite">${nb[o]}</span>` : ''}
+        ${o === 'plus' && nouveauteNonVue() ? '<span class="pastille-petite point"></span>' : ''}
       </button>`).join('');
   }
 
@@ -97,7 +102,7 @@
           <span class="chiffre">${icone('check')}</span>
           <span class="texte"><strong>${e(t('toutCalme'))}</strong><small>${e(t('rienMaintenant'))}</small></span>
         </div>`;
-    return resume + `
+    return resume + bandeauNouveautes() + `
       <div class="choix-presence" role="group">
         <button class="puce-choix${voyage ? ' actif' : ''}" data-presence="${voyage ? 'maison' : 'absent'}" aria-pressed="${voyage}"><span>✈️</span>${e(t(voyage ? 'enVoyageOui' : 'enVoyageNon'))}</button>
       </div>
@@ -114,6 +119,52 @@
           <div class="texte"><strong>${e(App.libelle(d))}</strong>
           <small>${e(App.depuis(d.maj || d.date))} · ${e(t('statuts')[d.statut])}${d.par ? ' · ' + e(d.par) : ''}</small></div></div>`).join('') || vide(t('listeVide'))}</div>
       </details>`;
+  }
+
+  // ---------------------------------------------------------------- Nouveautés
+
+  const titreVersion = (v) => v.version + ' · ' + App.libelle(v.titre);
+  const dateVersion = (v) => new Date(v.date + 'T12:00:00').toLocaleDateString(App.langue() === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  // Image d'une nouveauté : un chemin (images/…) ou un emoji pour un produit qui n'avait pas de photo.
+  const imageNouveaute = (src) => /^images\//.test(src) ? `<img src="${e(src)}" alt="">` : `<span class="emoji">${e(src)}</span>`;
+  const miniVersion = (v) => `<span class="mini cadre-blanc">${imageNouveaute((v.images[0] || {}).apres || '✨')}</span>`;
+
+  function bandeauNouveautes() {
+    if (!nouveauteNonVue()) return '';
+    return `<button class="bandeau-nouveautes" data-nouveautes="${e(derniereVersion.version)}">
+        ${miniVersion(derniereVersion)}
+        <span class="texte"><strong>${e(t('quoiDeNeuf'))}</strong><small>${e(titreVersion(derniereVersion))}</small></span>
+        <span class="etiquette verte">${e(t('voir'))}</span>
+      </button>`;
+  }
+
+  function listeNouveautes() {
+    return NOUVEAUTES.map(v => `<button class="ligne ligne-bouton" data-nouveautes="${e(v.version)}">
+        ${miniVersion(v)}
+        <span class="texte"><strong>${e(titreVersion(v))}</strong><small>${e(dateVersion(v))}</small></span>
+        ${v === derniereVersion && nouveauteNonVue() ? `<span class="etiquette verte">${e(t('nouveau'))}</span>` : icone('chevron', 'discret')}
+      </button>`).join('');
+  }
+
+  function montrerNouveautes(version) {
+    const v = NOUVEAUTES.find(x => x.version === version);
+    if (!v) return;
+    if (v === derniereVersion) { App.ecrireLocal('maison.nouveautesVues', v.version); afficher(App.etat()); }
+    const catalogue = App.etat().catalogue || [];
+    const produit = id => catalogue.find(i => i.id === id) || CATALOGUE_DEFAUT.find(i => i.id === id);
+    ouvrirModale(`<h2>${e(titreVersion(v))}</h2>
+      <p class="aide date-version">${e(dateVersion(v))}</p>
+      <ul class="points-nouveautes">${v.points.map(p => `<li>${e(App.libelle(p))}</li>`).join('')}</ul>
+      ${v.images.length ? `<h3 class="titre-groupe">${e(t('imagesAmeliorees'))}</h3>
+        <div class="avant-apres-liste">${v.images.map(i => `<div class="avant-apres">
+          <span class="cadre" aria-label="${e(t('avant'))}">${imageNouveaute(i.avant)}</span>
+          <span class="fleche">${icone('fleche')}</span>
+          <span class="cadre apres" aria-label="${e(t('apres'))}">${imageNouveaute(i.apres)}</span>
+          <span class="nom">${e(App.libelle(i))}</span>
+        </div>`).join('')}</div>` : ''}
+      ${v.nouveaux.length ? `<h3 class="titre-groupe">${e(t('nouveauxProduits'))}</h3>
+        <div class="grille-petite">${v.nouveaux.map(produit).filter(Boolean).map(p => `<div class="tuile-petite">
+          <span class="mini cadre-blanc">${App.visuel(p)}</span><span>${e(App.libelle(p))}</span></div>`).join('')}</div>` : ''}`);
   }
 
   // Onglet Agenda : seulement la vue de ses rendez-vous (8 jours). Le calendrier se relie depuis les réglages de son écran.
@@ -163,6 +214,11 @@
           </div></div>`;
     }).join('');
     return `
+      ${derniereVersion ? `<section class="groupe">
+        <h2 class="titre-groupe">${e(t('nouveautes'))}</h2>
+        <p class="aide">${e(t('nouveautesAide'))}</p>
+        <div class="carte">${listeNouveautes()}</div>
+      </section>` : ''}
       <section class="groupe">
         <h2 class="titre-groupe">${e(t('catalogueTitre'))}</h2>
         <p class="aide">${e(t('catalogueAide'))}</p>
@@ -532,6 +588,7 @@
     if (d.chiffre) return chiffre(d.chiffre);
     if (d.connexion) return actionConnexion(d.connexion);
     if (d.action === 'changer-compte') return changerCompte();
+    if (d.nouveautes) return montrerNouveautes(d.nouveautes);
     if (d.statut) return App.agir({ action: 'statut', id: d.id, statut: d.statut, par: prenom });
     if (d.presence) return App.agir({ action: 'presence', prenom, statut: d.presence });
     if (d.stock) return App.agir({ action: 'stock', delta: Number(d.stock) });

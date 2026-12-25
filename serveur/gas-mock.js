@@ -88,7 +88,7 @@
           const code = options.reponsePush ? options.reponsePush(m.token) : 200;
           if (code === 200) {
             push.push(m);
-            notifications.push({ title: m.data.titre, message: m.data.message, priority: Number(m.data.priorite) });
+            notifications.push({ title: m.data.titre, message: m.data.message, priority: Number(m.data.priorite), tag: m.data.tag });
           }
           return { getResponseCode: () => code, getContentText: () => (code === 200 ? '{}' : '{"error":{"status":"NOT_FOUND"}}') };
         }

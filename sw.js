@@ -1,7 +1,7 @@
 // Garde l'appli dans l'appareil pour qu'elle s'ouvre même sans réseau.
 // Réseau d'abord (toujours la dernière version), copie locale si pas de réseau.
-const CACHE = 'maison-v10';
-const FICHIERS = ['index.html', 'famille.html', 'style.css', 'catalogue.js', 'commun.js', 'installation.js', 'lui.js', 'famille.js', 'notifications.js', 'qrcode.js', 'qr.js', 'affiche.html', 'affiche.js', 'icone-lui-512.png', 'icone-famille-512.png',
+const CACHE = 'maison-v11';
+const FICHIERS = ['index.html', 'famille.html', 'style.css', 'catalogue.js', 'nouveautes.js','commun.js', 'installation.js', 'lui.js', 'famille.js', 'notifications.js', 'qrcode.js', 'qr.js', 'affiche.html', 'affiche.js', 'icone-lui-512.png', 'icone-famille-512.png',
   'icone-lui-180.png', 'icone-famille-180.png', 'serveur/Code.gs', 'serveur/gas-mock.js', 'polices/lexend.woff2'];
 
 self.addEventListener('install', (e) => {
@@ -23,18 +23,21 @@ self.addEventListener('fetch', (e) => {
   );
 });
 
-// Notifications envoyées par le serveur via Firebase : { data: { titre, message, urgent } }.
+// Notifications envoyées par le serveur via Firebase : { data: { titre, message, urgent, tag } }.
 // iPhone : chaque message reçu doit afficher une notification, sinon Apple coupe l'abonnement.
+// tag : même étiquette = la nouvelle notification remplace l'ancienne (« Annulé » remplace « J'ai mal » au lieu de s'empiler).
 self.addEventListener('push', (e) => {
   let j = {};
   try { j = e.data ? e.data.json() : {}; } catch (err) { j = { data: { message: e.data && e.data.text() } }; }
   const d = j.data || j.notification || {};
-  e.waitUntil(self.registration.showNotification(d.titre || d.title || 'Famille', {
+  const options = {
     body: d.message || d.body || '',
     icon: 'icone-famille-180.png',
     badge: 'icone-famille-180.png',
     requireInteraction: d.urgent === '1',
-  }));
+  };
+  if (d.tag) { options.tag = d.tag; options.renotify = true; }
+  e.waitUntil(self.registration.showNotification(d.titre || d.title || 'Famille', options));
 });
 
 // Toucher la notification : on revient sur l'appli famille si elle est ouverte, sinon on l'ouvre.

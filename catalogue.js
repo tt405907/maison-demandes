@@ -19,9 +19,16 @@ const CATEGORIES = {
 
 // À augmenter quand on ajoute des produits ou des groupes aux courses : l'appli les reporte alors une fois dans le Sheet
 // (produits manquants ajoutés, groupe et photo remplis s'ils sont vides). Rien n'est écrasé.
-const CATALOGUE_VERSION = 2;
+const CATALOGUE_VERSION = 3;
 // Anciennes tuiles uniques, remplacées par un groupe : cachées dans le Sheet si la famille ne leur a pas mis de photo.
 const CATALOGUE_REMPLACES = ['soda', 'poulet', 'viande', 'fromage', 'beurre', 'pain'];
+// Produits déjà dans le Sheet qui changent de nom ou de groupe : appliqué seulement si la case a encore l'ancienne valeur.
+const CATALOGUE_CORRECTIONS = [
+  { id: 'saucisses', avant: { groupe: 'porc', fr: 'Saucisses', en: 'Sausages' }, apres: { groupe: 'saucisses', fr: 'Saucisses de Toulouse', en: 'Toulouse sausages' } },
+  { id: 'pain-mie', avant: { fr: 'Pain de mie', en: 'Sliced bread' }, apres: { fr: 'Pain de mie complet sans croûte', en: 'Brown bread, no crust' } },
+  { id: 'glace', avant: { fr: 'Glace', en: 'Ice cream' }, apres: { fr: 'Glace vanille', en: 'Vanilla ice cream' } },
+  { id: 'savon', avant: { fr: 'Savon', en: 'Soap' }, apres: { fr: 'Savon de Marseille', en: 'Bar of soap' } },
+];
 
 // Groupes : un seul bouton dans les courses (« Beurre »), qui ouvre les choix (doux, demi-sel).
 const GROUPES = {
@@ -36,6 +43,9 @@ const GROUPES = {
   patates: { fr: 'Pommes de terre', en: 'Potatoes', emoji: '🥔' },
   porc:    { fr: 'Porc',    en: 'Pork',         emoji: '🐖' },
   agneau:  { fr: 'Agneau',  en: 'Lamb',         emoji: '🐑' },
+  saucisses: { fr: 'Saucisses', en: 'Sausages', emoji: '🌭' },
+  glaces:  { fr: 'Glaces',  en: 'Ice cream',    emoji: '🍦' },
+  savons:  { fr: 'Savon',   en: 'Soap',         emoji: '🧼' },
 };
 
 const CATALOGUE_DEFAUT = [
@@ -56,7 +66,7 @@ const CATALOGUE_DEFAUT = [
   { id: 'sprite',    type: 'courses', cat: 'boire', groupe: 'sodas',    emoji: '🥤', image: 'images/sprite.jpg', fr: 'Sprite',            en: 'Sprite' },
   { id: 'orangina',  type: 'courses', cat: 'boire', groupe: 'sodas',    emoji: '🍊', image: 'images/orangina.jpg', fr: 'Orangina',          en: 'Orangina' },
   { id: 'lait',      type: 'courses', cat: 'frais', groupe: 'lait', emoji: '🥛', image: 'images/lait.jpg', fr: 'Lait demi-écrémé',  en: 'Semi-skimmed milk' },
-  { id: 'lait-entier', type: 'courses', cat: 'frais', groupe: 'lait', emoji: '🥛', fr: 'Lait entier',      en: 'Whole milk' },
+  { id: 'lait-entier', type: 'courses', cat: 'frais', groupe: 'lait', emoji: '🥛', image: 'images/lait-entier.jpg', fr: 'Lait entier', en: 'Whole milk' },
   { id: 'cheddar',   type: 'courses', cat: 'frais', groupe: 'fromage',    emoji: '🧀', image: 'images/cheddar.jpg', fr: 'Cheddar',           en: 'Cheddar' },
   { id: 'emmental',  type: 'courses', cat: 'frais', groupe: 'fromage',    emoji: '🧀', image: 'images/emmental.jpg', fr: 'Emmental râpé',     en: 'Grated cheese' },
   { id: 'oeufs',     type: 'courses', cat: 'frais',    emoji: '🥚', image: 'images/oeufs.jpg', fr: 'Œufs',              en: 'Eggs' },
@@ -65,11 +75,14 @@ const CATALOGUE_DEFAUT = [
   { id: 'cuisses-poulet', type: 'courses', cat: 'viande', groupe: 'poulet', emoji: '🍗', image: 'images/cuisses-poulet.jpg', fr: 'Cuisses de poulet', en: 'Chicken legs' },
   { id: 'blancs-poulet', type: 'courses', cat: 'viande', groupe: 'poulet', emoji: '🍗', image: 'images/blancs-poulet.jpg', fr: 'Blancs de poulet', en: 'Chicken breasts' },
   { id: 'cotes-porc', type: 'courses', cat: 'viande', groupe: 'porc', emoji: '🥩', image: 'images/cotes-porc.jpg', fr: 'Côtes de porc',     en: 'Pork chops' },
-  { id: 'ribs',      type: 'courses', cat: 'viande', groupe: 'porc',   emoji: '🍖', fr: 'Travers de porc (ribs)', en: 'Pork ribs' },
-  { id: 'saucisses', type: 'courses', cat: 'viande', groupe: 'porc',   emoji: '🌭', fr: 'Saucisses',         en: 'Sausages' },
+  { id: 'ribs',      type: 'courses', cat: 'viande', groupe: 'porc',   emoji: '🍖', image: 'images/ribs.jpg', fr: 'Travers de porc (ribs)', en: 'Pork ribs' },
+  { id: 'saucisses', type: 'courses', cat: 'viande', groupe: 'saucisses', emoji: '🌭', image: 'images/saucisses.jpg', fr: 'Saucisses de Toulouse', en: 'Toulouse sausages' },
+  { id: 'saucisses-anglaises', type: 'courses', cat: 'viande', groupe: 'saucisses', emoji: '🌭', image: 'images/saucisses-anglaises.jpg', fr: 'Saucisses anglaises (Richmond)', en: 'Richmond sausages' },
+  { id: 'chipolatas', type: 'courses', cat: 'viande', groupe: 'saucisses', emoji: '🌭', image: 'images/chipolatas.jpg', fr: 'Chipolatas', en: 'Chipolatas' },
+  { id: 'francfort', type: 'courses', cat: 'viande', groupe: 'saucisses', emoji: '🌭', image: 'images/francfort.jpg', fr: 'Saucisses de Francfort', en: 'Frankfurters' },
   { id: 'roti-porc', type: 'courses', cat: 'viande', groupe: 'porc',   emoji: '🥩', fr: 'Rôti de porc',      en: 'Pork roast' },
   { id: 'gigot',     type: 'courses', cat: 'viande', groupe: 'agneau', emoji: '🍖', fr: 'Gigot d\'agneau',    en: 'Leg of lamb' },
-  { id: 'cotelettes-agneau', type: 'courses', cat: 'viande', groupe: 'agneau', emoji: '🥩', fr: 'Côtelettes d\'agneau', en: 'Lamb chops' },
+  { id: 'cotelettes-agneau', type: 'courses', cat: 'viande', groupe: 'agneau', emoji: '🥩', image: 'images/cotelettes-agneau.jpg', fr: 'Côtelettes d\'agneau', en: 'Lamb chops' },
   { id: 'epaule-agneau', type: 'courses', cat: 'viande', groupe: 'agneau', emoji: '🍖', fr: 'Épaule d\'agneau', en: 'Lamb shoulder' },
   { id: 'hache-5',   type: 'courses', cat: 'viande', groupe: 'boeuf',   emoji: '🥩', image: 'images/hache-5.jpg', fr: 'Viande hachée 5 %', en: 'Mince 5 % fat' },
   { id: 'hache-15',  type: 'courses', cat: 'viande', groupe: 'boeuf',   emoji: '🥩', image: 'images/hache-15.jpg', fr: 'Viande hachée 15 %', en: 'Mince 15 % fat' },
@@ -82,8 +95,12 @@ const CATALOGUE_DEFAUT = [
   { id: 'tomates',   type: 'courses', cat: 'fruits',   emoji: '🍅', image: 'images/tomates.jpg', fr: 'Tomates',           en: 'Tomatoes' },
   { id: 'legumes',   type: 'courses', cat: 'fruits',   emoji: '🥕', fr: 'Légumes',           en: 'Vegetables' },
   { id: 'patates',   type: 'courses', cat: 'fruits', groupe: 'patates', emoji: '🥔', fr: 'Pommes de terre',   en: 'Potatoes' },
-  { id: 'frites-surgelees', type: 'courses', cat: 'fruits', groupe: 'patates', emoji: '🍟', fr: 'Frites surgelées', en: 'Frozen chips' },
-  { id: 'pain-mie',  type: 'courses', cat: 'epicerie', groupe: 'pain', emoji: '🍞', image: 'images/pain-mie.jpg', fr: 'Pain de mie',       en: 'Sliced bread' },
+  { id: 'frites-surgelees', type: 'courses', cat: 'fruits', groupe: 'patates', emoji: '🍟', image: 'images/frites-surgelees.jpg', fr: 'Frites surgelées', en: 'Frozen chips' },
+  // Pain de mie : blanc pour lui, complet pour la famille, avec ou sans croûte (Harrys).
+  { id: 'sandwich-blanc', type: 'courses', cat: 'epicerie', groupe: 'pain', emoji: '🍞', image: 'images/sandwich-blanc.jpg', fr: 'Pain de mie blanc', en: 'White bread' },
+  { id: 'pain-mie-blanc', type: 'courses', cat: 'epicerie', groupe: 'pain', emoji: '🍞', image: 'images/pain-mie-blanc.jpg', fr: 'Pain de mie blanc sans croûte', en: 'White bread, no crust' },
+  { id: 'sandwich-complet', type: 'courses', cat: 'epicerie', groupe: 'pain', emoji: '🍞', image: 'images/sandwich-complet.jpg', fr: 'Pain de mie complet', en: 'Brown bread' },
+  { id: 'pain-mie',  type: 'courses', cat: 'epicerie', groupe: 'pain', emoji: '🍞', image: 'images/pain-mie.jpg', fr: 'Pain de mie complet sans croûte', en: 'Brown bread, no crust' },
   { id: 'baguette',  type: 'courses', cat: 'epicerie', groupe: 'pain', emoji: '🥖', image: 'images/baguette.jpg', fr: 'Baguette',          en: 'Baguette' },
   { id: 'pates',     type: 'courses', cat: 'epicerie', emoji: '🍝', image: 'images/pates.jpg', fr: 'Pâtes',             en: 'Pasta' },
   { id: 'riz',       type: 'courses', cat: 'epicerie', emoji: '🍚', image: 'images/riz.jpg', fr: 'Riz',               en: 'Rice' },
@@ -102,9 +119,14 @@ const CATALOGUE_DEFAUT = [
   { id: 'bonbons',   type: 'courses', cat: 'plaisirs', emoji: '🍬', image: 'images/bonbons.jpg', fr: 'Bonbons',           en: 'Sweets' },
   { id: 'chocolat',  type: 'courses', cat: 'plaisirs', emoji: '🍫', image: 'images/chocolat.jpg', fr: 'Chocolat',          en: 'Chocolate' },
   { id: 'biscuits',  type: 'courses', cat: 'plaisirs', emoji: '🍪', image: 'images/biscuits.jpg', fr: 'Biscuits',          en: 'Biscuits' },
-  { id: 'glace',     type: 'courses', cat: 'plaisirs', emoji: '🍦', image: 'images/glace.jpg', fr: 'Glace',             en: 'Ice cream' },
+  { id: 'glace',     type: 'courses', cat: 'plaisirs', groupe: 'glaces', emoji: '🍦', image: 'images/glace.jpg', fr: 'Glace vanille', en: 'Vanilla ice cream' },
+  { id: 'magnum-classic', type: 'courses', cat: 'plaisirs', groupe: 'glaces', emoji: '🍦', image: 'images/magnum-classic.jpg', fr: 'Magnum Classic', en: 'Magnum Classic' },
+  { id: 'magnum-white', type: 'courses', cat: 'plaisirs', groupe: 'glaces', emoji: '🍦', image: 'images/magnum-white.jpg', fr: 'Magnum White', en: 'Magnum White' },
+  { id: 'magnum-amande', type: 'courses', cat: 'plaisirs', groupe: 'glaces', emoji: '🍦', image: 'images/magnum-amande.jpg', fr: 'Magnum Amande', en: 'Magnum Almond' },
+  { id: 'magnum-caramel', type: 'courses', cat: 'plaisirs', groupe: 'glaces', emoji: '🍦', image: 'images/magnum-caramel.jpg', fr: 'Magnum Double Caramel', en: 'Magnum Double Caramel' },
   { id: 'papier',    type: 'courses', cat: 'maison',   emoji: '🧻', image: 'images/papier.jpg', fr: 'Papier toilette',   en: 'Toilet roll' },
-  { id: 'savon',     type: 'courses', cat: 'maison',   emoji: '🧼', image: 'images/savon.jpg', fr: 'Savon',             en: 'Soap' },
+  { id: 'savon',     type: 'courses', cat: 'maison', groupe: 'savons', emoji: '🧼', image: 'images/savon.jpg', fr: 'Savon de Marseille', en: 'Bar of soap' },
+  { id: 'savon-liquide', type: 'courses', cat: 'maison', groupe: 'savons', emoji: '🧼', image: 'images/savon-liquide.jpg', fr: 'Savon liquide Palmolive', en: 'Liquid hand soap' },
   { id: 'gel',       type: 'courses', cat: 'maison',   emoji: '🧴', image: 'images/gel.jpg', fr: 'Gel douche',        en: 'Shower gel' },
   { id: 'dentifrice', type: 'courses', cat: 'maison',  emoji: '🪥', image: 'images/dentifrice.jpg', fr: 'Dentifrice',        en: 'Toothpaste' },
 
