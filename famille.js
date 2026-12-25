@@ -152,6 +152,14 @@
     if (v === derniereVersion) { App.ecrireLocal('maison.nouveautesVues', v.version); afficher(App.etat()); }
     const catalogue = App.etat().catalogue || [];
     const produit = id => catalogue.find(i => i.id === id) || CATALOGUE_DEFAUT.find(i => i.id === id);
+    // Où le trouver : « Fruits & légumes › Pommes de terre » (avec les autres choix du groupe) ou « Boire · tuile à part ».
+    const ouLeTrouver = (id) => {
+      const p = produit(id);
+      if (!p) return '';
+      const rubrique = App.nomCategorie(p.cat);
+      const texte = p.groupe && GROUPES[p.groupe] ? rubrique + ' › ' + App.libelle(GROUPES[p.groupe]) : rubrique + ' · ' + t('tuileAPart');
+      return `<small class="ou">${e(texte)}</small>`;
+    };
     ouvrirModale(`<h2>${e(titreVersion(v))}</h2>
       <p class="aide date-version">${e(dateVersion(v))}</p>
       <ul class="points-nouveautes">${v.points.map(p => `<li>${e(App.libelle(p))}</li>`).join('')}</ul>
@@ -160,11 +168,11 @@
           <span class="cadre" aria-label="${e(t('avant'))}">${imageNouveaute(i.avant)}</span>
           <span class="fleche">${icone('fleche')}</span>
           <span class="cadre apres" aria-label="${e(t('apres'))}">${imageNouveaute(i.apres)}</span>
-          <span class="nom">${e(App.libelle(i))}</span>
+          <span class="nom">${e(App.libelle(i))}${ouLeTrouver(i.id)}</span>
         </div>`).join('')}</div>` : ''}
       ${v.nouveaux.length ? `<h3 class="titre-groupe">${e(t('nouveauxProduits'))}</h3>
         <div class="grille-petite">${v.nouveaux.map(produit).filter(Boolean).map(p => `<div class="tuile-petite">
-          <span class="mini cadre-blanc">${App.visuel(p)}</span><span>${e(App.libelle(p))}</span></div>`).join('')}</div>` : ''}`);
+          <span class="mini cadre-blanc">${App.visuel(p)}</span><span>${e(App.libelle(p))}</span>${ouLeTrouver(p.id)}</div>`).join('')}</div>` : ''}`);
   }
 
   // Onglet Agenda : seulement la vue de ses rendez-vous (8 jours). Le calendrier se relie depuis les réglages de son écran.

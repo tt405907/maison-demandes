@@ -88,7 +88,15 @@ continuer ici. Aucun secret dans ce fichier : le dépôt est public (GitHub Page
 - **Icône avec sa photo** : il manque `photo-rikki.jpg`.
 - **Google renvoie parfois une page d'erreur HTML** quand on enchaîne les appels à l'API : espacer les appels de 2 à 3 secondes et réessayer.
 
-## V0.5 sur `dev` (25/12/2026) : pas encore en production
+## V0.5 (25/12/2026) : passage en production demandé par le propriétaire
+
+- `dev` est fusionnée dans `main`, avec l'étiquette `v0.5`. Ordre à suivre :
+  1. coller le nouveau `Code.gs` dans Apps Script ;
+  2. lancer `installer` ;
+  3. Déployer → Gérer les déploiements → modifier → Nouvelle version (l'adresse ne change pas) ;
+  4. ensuite seulement, pousser `main` (et `dev`) avec GitHub Desktop.
+- Pourquoi cet ordre : l'appli V0.5 envoie la version 3 du catalogue. Le serveur doit déjà savoir appliquer les corrections (noms, groupe Saucisses).
+- La page Nouveautés montre, sous chaque produit, sa rubrique et son groupe (« Fruits & légumes › Pommes de terre ») ou « tuile à part ».
 
 - **Images** : 8 images fausses ou floues remplacées (anciennes gardées dans `images/avant/`), 16 nouvelles photos.
   - Sources : Open Food Facts / Open Beauty Facts (carrefour.fr répond 403 aux robots), et Wikimedia pour la bonbonne de 19 L.
